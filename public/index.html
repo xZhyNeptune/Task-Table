@@ -1415,6 +1415,11 @@
                 <input type="text" id="classroom-redirect-uri" class="genshin-input url-readonly" readonly value="http://localhost:3077/api/classroom/oauth/callback" />
                 <button type="button" id="btn-copy-redirect-uri" class="genshin-btn btn-secondary">คัดลอก</button>
               </div>
+              <p class="cr-ics-note" style="margin-top: 8px;">
+                หากขึ้น Error 400 <strong>redirect_uri_mismatch</strong> ให้เพิ่มทั้ง 2 ลิงก์นี้ลงใน <strong>Google Cloud Console &gt; Credentials &gt; OAuth 2.0 Client ID (Web application) &gt; Authorized redirect URIs</strong> แล้วกด <strong>SAVE</strong>:<br />
+                <code>https://genshin-quest-board.vercel.app/api/classroom/oauth/callback</code><br />
+                <code>http://localhost:3077/api/classroom/oauth/callback</code>
+              </p>
             </div>
 
             <div class="cr-form-grid">

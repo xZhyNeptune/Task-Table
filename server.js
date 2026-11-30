@@ -33,6 +33,25 @@ function getRequestBaseUrl(req) {
   return `${proto}://${host}`;
 }
 
+function getCanonicalOAuthBaseUrl(req) {
+  if (process.env.PUBLIC_BASE_URL) {
+    return String(process.env.PUBLIC_BASE_URL).trim().replace(/\/+$/, '');
+  }
+  const isVercelEnv = Boolean(process.env.VERCEL);
+  const prodHost = String(process.env.VERCEL_PROJECT_PRODUCTION_URL || '')
+    .trim()
+    .replace(/^https?:\/\//i, '')
+    .replace(/\/+$/, '');
+  if (isVercelEnv && process.env.VERCEL_ENV === 'production' && prodHost) {
+    return `https://${prodHost}`;
+  }
+  let base = getRequestBaseUrl(req);
+  if (!isVercelEnv) {
+    base = base.replace(/^http:\/\/127\.0\.0\.1(:|$)/i, 'http://localhost$1');
+  }
+  return base;
+}
+
 function isRequestHttps(req) {
   if (IS_VERCEL || req.secure) return true;
   const xfProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
@@ -515,7 +534,7 @@ app.get('/api/info', (req, res) => {
 app.get('/api/tasks', async (req, res) => {
   try {
     if (IS_VERCEL) {
-      classroomSync.maybeAutoSyncOnDemand(getRequestBaseUrl(req)).catch(() => {});
+      classroomSync.maybeAutoSyncOnDemand(getCanonicalOAuthBaseUrl(req)).catch(() => {});
     }
     const { tasks } = await purgeExpiredCompletedTasks(await loadTasks());
     res.json({
@@ -751,7 +770,7 @@ function sendOAuthCallbackPage(res, statusCode, opts) {
 
 app.get('/api/classroom/status', async (req, res) => {
   try {
-    const status = await classroomSync.getSafeStatus(getRequestBaseUrl(req));
+    const status = await classroomSync.getSafeStatus(getCanonicalOAuthBaseUrl(req));
     res.json(status);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -761,7 +780,7 @@ app.get('/api/classroom/status', async (req, res) => {
 app.post('/api/classroom/oauth/config', async (req, res) => {
   try {
     const { clientId, clientSecret } = req.body || {};
-    const status = await classroomSync.setOAuthConfig({ clientId, clientSecret }, getRequestBaseUrl(req));
+    const status = await classroomSync.setOAuthConfig({ clientId, clientSecret }, getCanonicalOAuthBaseUrl(req));
     res.json({ success: true, status });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -771,7 +790,7 @@ app.post('/api/classroom/oauth/config', async (req, res) => {
 app.get('/api/classroom/oauth/start', async (req, res) => {
   try {
     const label = req.query.label ? String(req.query.label) : '';
-    const authUrl = await classroomSync.getOAuthStartUrl(label, getRequestBaseUrl(req));
+    const authUrl = await classroomSync.getOAuthStartUrl(label, getCanonicalOAuthBaseUrl(req));
     res.redirect(authUrl);
   } catch (err) {
     return sendOAuthCallbackPage(res, 400, { success: false, error: err.message });
@@ -780,7 +799,7 @@ app.get('/api/classroom/oauth/start', async (req, res) => {
 
 app.get('/api/classroom/oauth/callback', async (req, res) => {
   try {
-    const baseUrl = getRequestBaseUrl(req);
+    const baseUrl = getCanonicalOAuthBaseUrl(req);
     const account = await classroomSync.handleOAuthCallback({
       code: req.query.code,
       state: req.query.state,
@@ -803,7 +822,7 @@ app.get('/api/classroom/oauth/callback', async (req, res) => {
 
 app.put('/api/classroom/settings', async (req, res) => {
   try {
-    const status = await classroomSync.updateSettings(req.body || {}, getRequestBaseUrl(req));
+    const status = await classroomSync.updateSettings(req.body || {}, getCanonicalOAuthBaseUrl(req));
     res.json({ success: true, status });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -812,7 +831,7 @@ app.put('/api/classroom/settings', async (req, res) => {
 
 app.patch('/api/classroom/accounts/:id', async (req, res) => {
   try {
-    const status = await classroomSync.updateAccount(req.params.id, req.body || {}, getRequestBaseUrl(req));
+    const status = await classroomSync.updateAccount(req.params.id, req.body || {}, getCanonicalOAuthBaseUrl(req));
     if (!status) {
       return res.status(404).json({ error: 'ไม่พบบัญชี Google Classroom ที่ต้องการแก้ไข' });
     }
@@ -824,7 +843,7 @@ app.patch('/api/classroom/accounts/:id', async (req, res) => {
 
 app.delete('/api/classroom/accounts/:id', async (req, res) => {
   try {
-    const status = await classroomSync.removeAccount(req.params.id, getRequestBaseUrl(req));
+    const status = await classroomSync.removeAccount(req.params.id, getCanonicalOAuthBaseUrl(req));
     if (!status) {
       return res.status(404).json({ error: 'ไม่พบบัญชี Google Classroom ที่ต้องการลบ' });
     }
@@ -837,7 +856,7 @@ app.delete('/api/classroom/accounts/:id', async (req, res) => {
 app.post('/api/classroom/ics', async (req, res) => {
   try {
     const { label, url } = req.body || {};
-    const result = await classroomSync.addIcsFeed({ label, url }, getRequestBaseUrl(req));
+    const result = await classroomSync.addIcsFeed({ label, url }, getCanonicalOAuthBaseUrl(req));
     res.status(201).json({ success: true, ...result });
   } catch (err) {
     res.status(400).json({ error: err.message || 'ไม่สามารถเพิ่มลิงก์ปฏิทินได้' });
@@ -846,7 +865,7 @@ app.post('/api/classroom/ics', async (req, res) => {
 
 app.delete('/api/classroom/ics/:id', async (req, res) => {
   try {
-    const status = await classroomSync.removeIcsFeed(req.params.id, getRequestBaseUrl(req));
+    const status = await classroomSync.removeIcsFeed(req.params.id, getCanonicalOAuthBaseUrl(req));
     if (!status) {
       return res.status(404).json({ error: 'ไม่พบลิงก์ปฏิทินที่ต้องการลบ' });
     }
@@ -858,7 +877,7 @@ app.delete('/api/classroom/ics/:id', async (req, res) => {
 
 app.post('/api/classroom/sync', async (req, res) => {
   try {
-    const baseUrl = getRequestBaseUrl(req);
+    const baseUrl = getCanonicalOAuthBaseUrl(req);
     const result = await classroomSync.syncSources({ ...(req.body || {}), baseUrl });
     const { tasks } = await purgeExpiredCompletedTasks(await loadTasks());
     res.json({
@@ -873,7 +892,7 @@ app.post('/api/classroom/sync', async (req, res) => {
 
 app.post('/api/classroom/reset-dismissed', async (req, res) => {
   try {
-    const status = await classroomSync.resetDismissed(getRequestBaseUrl(req));
+    const status = await classroomSync.resetDismissed(getCanonicalOAuthBaseUrl(req));
     res.json({ success: true, status });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -897,4 +916,5 @@ if (!IS_VERCEL) {
   });
 }
 
+app.getCanonicalOAuthBaseUrl = getCanonicalOAuthBaseUrl;
 module.exports = app;

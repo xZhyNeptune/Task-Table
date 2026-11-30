@@ -155,33 +155,15 @@ function splitCourseCodeAndName(courseStr) {
   return { code: '', name: trimmed };
 }
 
-// ตารางเรียนประจำสัปดาห์ (0 = อาทิตย์, 1 = จันทร์, ..., 6 = เสาร์) จากตารางเรียนที่แนบมา
-const WEEKLY_CLASS_SCHEDULE = {
-  0: [], // วันอาทิตย์
-  1: [ // วันจันทร์
-    { time: '08:00 - 10:00', room: 'ปฏิบัติ', code: 'COE67-376', name: 'หัวข้อพิเศษด้านวิศวกรรมคอมพิวเตอร์และปัญญาประดิษฐ์', section: '2' },
-    { time: '10:00 - 12:00', room: 'E-Testing 1', code: 'COE67-243', name: 'การเรียนรู้ของเครื่อง 2', section: '3' },
-    { time: '15:00 - 18:00', room: 'AD1311', code: 'GEN67-161', name: 'นวัตกรรมและผู้ประกอบการ', section: '32' }
-  ],
-  2: [ // วันอังคาร
-    { time: '08:00 - 10:00', room: '03202', code: 'COE67-302', name: 'สัญญาณและระบบเบื้องต้น', section: '1' },
-    { time: '13:00 - 14:00', room: 'E-Testing 1', code: 'COE67-243', name: 'การเรียนรู้ของเครื่อง 2', section: '3' },
-    { time: '15:00 - 18:00', room: 'E-Testing 1', code: 'COE67-333', name: 'การทดสอบซอฟต์แวร์', section: '1' }
-  ],
-  3: [ // วันพุธ
-    { time: '08:00 - 10:00', room: '03202', code: 'COE67-303', name: 'กฎหมายและจริยธรรมด้านเทคโนโลยีสารสนเทศ', section: '1' },
-    { time: '10:00 - 12:00', room: '041500 (ไทยบุรี)', code: 'COE67-391', name: 'เตรียมสหกิจศึกษา', section: '1' }
-  ],
-  4: [ // วันพฤหัสบดี
-    { time: '10:00 - 12:00', room: 'ปฏิบัติ', code: 'COE67-376', name: 'หัวข้อพิเศษด้านวิศวกรรมคอมพิวเตอร์และปัญญาประดิษฐ์', section: '2' }
-  ],
-  5: [ // วันศุกร์
-    { time: '13:00 - 16:00', room: 'ปฏิบัติ', code: 'COE67-332', name: 'การพัฒนาโปรแกรมสำหรับอุปกรณ์ไร้สาย', section: '1' }
-  ],
-  6: [ // วันเสาร์
-    { time: '10:00 - 12:00', room: 'Online', code: 'COE67-342', name: 'การประมวลผลภาษาธรรมชาติ', section: '1' },
-    { time: '13:00 - 15:00', room: 'Online', code: 'COE67-342', name: 'การประมวลผลภาษาธรรมชาติ', section: '1' }
-  ]
+// ตารางเรียนประจำสัปดาห์ (โหลดเฉพาะหลังยืนยันตัวตนจาก /api/info เท่านั้น)
+let weeklyClassSchedule = {
+  0: [],
+  1: [],
+  2: [],
+  3: [],
+  4: [],
+  5: [],
+  6: []
 };
 
 function getLocalCourseMap() {
@@ -343,7 +325,7 @@ function cycleNationBackgroundImage() {
 
   const nation = track.nation;
   const nextUrl = pickRandomViewpointForNation(nation);
-  if (!nextUrl) return;
+  if (typeof nextUrl !== 'string' || !nextUrl.startsWith('/viewpoints/') || /["'()\\]/.test(nextUrl)) return;
 
   bgSlideshowState.currentNation = nation;
   bgSlideshowState.currentImageUrl = nextUrl;
@@ -1530,6 +1512,13 @@ async function fetchInitialData() {
       if (infoData.audioUrl && audioEl && audioEl.getAttribute('src') !== infoData.audioUrl) {
         audioEl.src = infoData.audioUrl;
       }
+      if (infoData.weeklySchedule && typeof infoData.weeklySchedule === 'object') {
+        weeklyClassSchedule = infoData.weeklySchedule;
+        const ovModal = document.getElementById('overview-calendar-modal');
+        if (ovModal && !ovModal.classList.contains('hidden')) {
+          renderOverviewCalendar();
+        }
+      }
       updateLinkUI();
     }
   } catch (err) {
@@ -2126,7 +2115,7 @@ function buildDayTasksMarkup(year, monthIndex, day, tasksForDay) {
   const dayName = THAI_DAYS_FULL[dayOfWeek];
   const monthName = THAI_MONTHS_FULL[monthIndex];
   const thaiYear = year + 543;
-  const classesForDay = WEEKLY_CLASS_SCHEDULE[dayOfWeek] || [];
+  const classesForDay = (weeklyClassSchedule && weeklyClassSchedule[dayOfWeek]) || [];
 
   const statusLabels = {
     todo: 'ยังไม่ทำ',
@@ -2267,7 +2256,7 @@ function renderOverviewCalendar() {
     if (isToday) cell.classList.add('is-today');
 
     const dateObj = new Date(y, m, d);
-    const dayClasses = WEEKLY_CLASS_SCHEDULE[dateObj.getDay()] || [];
+    const dayClasses = (weeklyClassSchedule && weeklyClassSchedule[dateObj.getDay()]) || [];
     const dateKey = getDateKey(y, m, d);
     const dayTasks = tasksByDate.get(dateKey) || [];
 
@@ -2942,7 +2931,35 @@ function startAuthenticatedAppData() {
   });
 }
 
+function clearSensitiveClientState() {
+  state.tasks = [];
+  weeklyClassSchedule = { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
+  classroomState.status = null;
+  lastBoardSignature = '';
+  renderedTaskIds.clear();
+  try {
+    localStorage.removeItem('teyvat_task_courses');
+  } catch (e) {
+    // ignore
+  }
+
+  ['classroom-accounts-list', 'classroom-ics-list'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = '';
+  });
+  ['classroom-client-id', 'classroom-client-secret'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  ['task-modal', 'link-modal', 'classroom-modal', 'overview-calendar-modal'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.classList.add('hidden');
+  });
+  renderBoard({ force: true, animateNew: false });
+}
+
 function openAuthLockModal(errorMsg = '') {
+  clearSensitiveClientState();
   const modal = document.getElementById('auth-lock-modal');
   const errEl = document.getElementById('auth-lock-error');
   const inputEl = document.getElementById('auth-passcode-input');

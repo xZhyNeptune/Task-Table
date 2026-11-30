@@ -20,6 +20,34 @@ let classroomSync = null;
 
 app.disable('x-powered-by');
 
+const WEEKLY_CLASS_SCHEDULE = {
+  0: [],
+  1: [
+    { time: '08:00 - 10:00', room: 'ปฏิบัติ', code: 'COE67-376', name: 'หัวข้อพิเศษด้านวิศวกรรมคอมพิวเตอร์และปัญญาประดิษฐ์', section: '2' },
+    { time: '10:00 - 12:00', room: 'E-Testing 1', code: 'COE67-243', name: 'การเรียนรู้ของเครื่อง 2', section: '3' },
+    { time: '15:00 - 18:00', room: 'AD1311', code: 'GEN67-161', name: 'นวัตกรรมและผู้ประกอบการ', section: '32' }
+  ],
+  2: [
+    { time: '08:00 - 10:00', room: '03202', code: 'COE67-302', name: 'สัญญาณและระบบเบื้องต้น', section: '1' },
+    { time: '13:00 - 14:00', room: 'E-Testing 1', code: 'COE67-243', name: 'การเรียนรู้ของเครื่อง 2', section: '3' },
+    { time: '15:00 - 18:00', room: 'E-Testing 1', code: 'COE67-333', name: 'การทดสอบซอฟต์แวร์', section: '1' }
+  ],
+  3: [
+    { time: '08:00 - 10:00', room: '03202', code: 'COE67-303', name: 'กฎหมายและจริยธรรมด้านเทคโนโลยีสารสนเทศ', section: '1' },
+    { time: '10:00 - 12:00', room: '041500 (ไทยบุรี)', code: 'COE67-391', name: 'เตรียมสหกิจศึกษา', section: '1' }
+  ],
+  4: [
+    { time: '10:00 - 12:00', room: 'ปฏิบัติ', code: 'COE67-376', name: 'หัวข้อพิเศษด้านวิศวกรรมคอมพิวเตอร์และปัญญาประดิษฐ์', section: '2' }
+  ],
+  5: [
+    { time: '13:00 - 16:00', room: 'ปฏิบัติ', code: 'COE67-332', name: 'การพัฒนาโปรแกรมสำหรับอุปกรณ์ไร้สาย', section: '1' }
+  ],
+  6: [
+    { time: '10:00 - 12:00', room: 'Online', code: 'COE67-342', name: 'การประมวลผลภาษาธรรมชาติ', section: '1' },
+    { time: '13:00 - 15:00', room: 'Online', code: 'COE67-342', name: 'การประมวลผลภาษาธรรมชาติ', section: '1' }
+  ]
+};
+
 function getAccessKey() {
   return String(process.env.BOARD_ACCESS_KEY || '').trim();
 }
@@ -28,9 +56,11 @@ function getRequestBaseUrl(req) {
   if (process.env.PUBLIC_BASE_URL) {
     return String(process.env.PUBLIC_BASE_URL).replace(/\/+$/, '');
   }
-  const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'http').split(',')[0].trim();
-  const host = String(req.headers['x-forwarded-host'] || req.headers.host || `localhost:${PORT}`).split(',')[0].trim();
-  return `${proto}://${host}`;
+  const rawProto = String(req.headers['x-forwarded-proto'] || req.protocol || 'http').split(',')[0].trim().toLowerCase();
+  const proto = rawProto === 'https' ? 'https' : 'http';
+  const rawHost = String(req.headers['x-forwarded-host'] || req.headers.host || `localhost:${PORT}`).split(',')[0].trim();
+  const safeHost = /^[a-zA-Z0-9.-]+(:\d{1,5})?$/.test(rawHost) ? rawHost : `localhost:${PORT}`;
+  return `${proto}://${safeHost}`;
 }
 
 function getCanonicalOAuthBaseUrl(req) {
@@ -119,6 +149,10 @@ function isBoardAuthenticated(req) {
 }
 
 function getClientIp(req) {
+  if (IS_VERCEL && req.headers['x-vercel-forwarded-for']) {
+    const vIp = String(req.headers['x-vercel-forwarded-for']).split(',')[0].trim();
+    if (vIp) return vIp;
+  }
   const fwd = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
   return fwd || req.ip || req.socket?.remoteAddress || 'unknown';
 }
@@ -155,8 +189,12 @@ app.use((req, res, next) => {
   next();
 });
 
-// Strict origin / CORS check for API endpoints
+// Strict origin / CORS & No-Store Cache headers for API endpoints
 app.use('/api', (req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+
   const origin = req.headers.origin;
   res.setHeader('Vary', 'Origin');
   if (origin && isAllowedOrigin(origin, req)) {
@@ -469,6 +507,7 @@ app.get('/api/info', (req, res) => {
     lanUrls: IS_VERCEL ? [baseUrl] : localIps.map((ip) => `http://${ip}:${PORT}`),
     publicUrl: IS_VERCEL ? baseUrl : tunnelState.publicUrl,
     tunnelStatus: IS_VERCEL ? 'connected' : tunnelState.status,
+    weeklySchedule: WEEKLY_CLASS_SCHEDULE,
     threeDaysMs: THREE_DAYS_MS,
     serverTime: Date.now()
   });
@@ -502,8 +541,12 @@ app.post('/api/tasks', async (req, res) => {
     const cleanTitle = String(title).trim();
     const cleanCourse = course ? String(course).trim() : '';
     const cleanDesc = description ? String(description).trim() : '';
-    if (cleanTitle.length > 200 || cleanCourse.length > 160 || cleanDesc.length > 2000) {
+    const cleanDue = String(dueDate).trim();
+    if (cleanTitle.length > 200 || cleanCourse.length > 160 || cleanDesc.length > 2000 || cleanDue.length > 40) {
       return res.status(400).json({ error: 'ความยาวข้อความเกินกำหนด' });
+    }
+    if (Number.isNaN(new Date(cleanDue).getTime())) {
+      return res.status(400).json({ error: 'รูปแบบวันเวลาที่กำหนดส่งไม่ถูกต้อง' });
     }
 
     const validStatuses = ['todo', 'in_progress', 'done'];
@@ -517,7 +560,7 @@ app.post('/api/tasks', async (req, res) => {
       title: cleanTitle,
       course: cleanCourse,
       description: cleanDesc,
-      dueDate: String(dueDate),
+      dueDate: cleanDue,
       workType: taskWorkType,
       status: taskStatus,
       createdAt: now,
@@ -552,6 +595,12 @@ app.put('/api/tasks/:id', async (req, res) => {
     }
     if (description !== undefined && String(description).trim().length > 2000) {
       return res.status(400).json({ error: 'รายละเอียดยาวเกิน 2000 ตัวอักษร' });
+    }
+    if (dueDate !== undefined) {
+      const cleanDue = String(dueDate).trim();
+      if (!cleanDue || cleanDue.length > 40 || Number.isNaN(new Date(cleanDue).getTime())) {
+        return res.status(400).json({ error: 'รูปแบบวันเวลาที่กำหนดส่งไม่ถูกต้อง' });
+      }
     }
 
     const { tasks } = await purgeExpiredCompletedTasks(await loadTasks());
@@ -716,23 +765,34 @@ app.get('/api/classroom/status', async (req, res) => {
     const status = await classroomSync.getSafeStatus(getCanonicalOAuthBaseUrl(req));
     res.json(status);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error('Classroom status error:', err);
+    res.status(500).json({ error: 'ไม่สามารถโหลดสถานะ Google Classroom ได้' });
   }
 });
 
 app.post('/api/classroom/oauth/config', async (req, res) => {
   try {
     const { clientId, clientSecret } = req.body || {};
-    const status = await classroomSync.setOAuthConfig({ clientId, clientSecret }, getCanonicalOAuthBaseUrl(req));
+    const cleanId = clientId !== undefined ? String(clientId).trim() : undefined;
+    const cleanSecret = clientSecret !== undefined ? String(clientSecret).trim() : undefined;
+    if ((cleanId && (cleanId.length > 200 || /[\r\n\0]/.test(cleanId))) ||
+        (cleanSecret && (cleanSecret.length > 200 || /[\r\n\0]/.test(cleanSecret)))) {
+      return res.status(400).json({ error: 'รูปแบบ Client ID หรือ Client Secret ไม่ถูกต้อง' });
+    }
+    const status = await classroomSync.setOAuthConfig({ clientId: cleanId, clientSecret: cleanSecret }, getCanonicalOAuthBaseUrl(req));
     res.json({ success: true, status });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error('Classroom OAuth config error:', err);
+    res.status(500).json({ error: 'ไม่สามารถบันทึกการตั้งค่า OAuth ได้' });
   }
 });
 
 app.get('/api/classroom/oauth/start', async (req, res) => {
   try {
-    const label = req.query.label ? String(req.query.label) : '';
+    if (String(req.headers['sec-fetch-site'] || '').toLowerCase() === 'cross-site') {
+      return sendOAuthCallbackPage(res, 403, { success: false, error: 'ไม่อนุญาตให้เริ่มการเชื่อมต่อจากเว็บไซต์ภายนอก' });
+    }
+    const label = req.query.label ? String(req.query.label).slice(0, 60) : '';
     const authUrl = await classroomSync.getOAuthStartUrl(label, getCanonicalOAuthBaseUrl(req));
     res.redirect(authUrl);
   } catch (err) {
@@ -768,7 +828,8 @@ app.put('/api/classroom/settings', async (req, res) => {
     const status = await classroomSync.updateSettings(req.body || {}, getCanonicalOAuthBaseUrl(req));
     res.json({ success: true, status });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error('Classroom settings error:', err);
+    res.status(500).json({ error: 'ไม่สามารถบันทึกการตั้งค่า Classroom ได้' });
   }
 });
 
@@ -780,7 +841,8 @@ app.patch('/api/classroom/accounts/:id', async (req, res) => {
     }
     res.json({ success: true, status });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error('Classroom update account error:', err);
+    res.status(500).json({ error: 'ไม่สามารถแก้ไขบัญชี Google Classroom ได้' });
   }
 });
 
@@ -792,7 +854,8 @@ app.delete('/api/classroom/accounts/:id', async (req, res) => {
     }
     res.json({ success: true, status });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error('Classroom delete account error:', err);
+    res.status(500).json({ error: 'ไม่สามารถลบบัญชี Google Classroom ได้' });
   }
 });
 
@@ -814,7 +877,8 @@ app.delete('/api/classroom/ics/:id', async (req, res) => {
     }
     res.json({ success: true, status });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error('Classroom delete ics error:', err);
+    res.status(500).json({ error: 'ไม่สามารถลบลิงก์ปฏิทินได้' });
   }
 });
 
@@ -829,7 +893,8 @@ app.post('/api/classroom/sync', async (req, res) => {
       tasks: sortTasksByDueDate(tasks)
     });
   } catch (err) {
-    res.status(500).json({ error: err.message || 'เกิดข้อผิดพลาดในการซิงค์ Google Classroom' });
+    console.error('Classroom sync error:', err);
+    res.status(500).json({ error: 'เกิดข้อผิดพลาดในการซิงค์ Google Classroom' });
   }
 });
 
@@ -838,7 +903,8 @@ app.post('/api/classroom/reset-dismissed', async (req, res) => {
     const status = await classroomSync.resetDismissed(getCanonicalOAuthBaseUrl(req));
     res.json({ success: true, status });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error('Classroom reset dismissed error:', err);
+    res.status(500).json({ error: 'ไม่สามารถล้างประวัติงานที่เคยลบได้' });
   }
 });
 

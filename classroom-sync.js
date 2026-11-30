@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const dns = require('dns').promises;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -133,6 +134,85 @@ function validateSafeExternalHttpsUrl(rawUrl) {
     throw new Error('ไม่อนุญาตให้เชื่อมต่อไปยังโฮสต์ภายในหรือ IP ส่วนตัว');
   }
   return parsed.toString();
+}
+
+async function assertExternalHostResolvesPublic(hostname) {
+  const cleanHost = String(hostname || '').trim().replace(/^\[|\]$/g, '');
+  if (!cleanHost || isBlockedHostnameOrIp(cleanHost)) {
+    throw new Error('ไม่อนุญาตให้เชื่อมต่อไปยังโฮสต์ภายในหรือ IP ส่วนตัว');
+  }
+  let records;
+  try {
+    records = await dns.lookup(cleanHost, { all: true });
+  } catch (e) {
+    throw new Error('ไม่สามารถตรวจสอบปลายทางโดเมนของลิงก์ปฏิทินได้');
+  }
+  if (!Array.isArray(records) || records.length === 0) {
+    throw new Error('ไม่พบที่อยู่ปลายทางของลิงก์ปฏิทิน');
+  }
+  for (const rec of records) {
+    if (isBlockedHostnameOrIp(rec.address)) {
+      throw new Error('ไม่อนุญาตให้เชื่อมต่อไปยัง IP ภายในเครือข่าย');
+    }
+  }
+}
+
+async function fetchSafeExternalText(rawUrl, { maxRedirects = 3, timeoutMs = 10000, maxBytes = 2 * 1024 * 1024 } = {}) {
+  let currentUrl = validateSafeExternalHttpsUrl(rawUrl);
+
+  for (let hop = 0; hop <= maxRedirects; hop++) {
+    const parsed = new URL(currentUrl);
+    await assertExternalHostResolvesPublic(parsed.hostname);
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+    let res;
+    try {
+      res = await fetch(currentUrl, {
+        headers: { 'User-Agent': 'GenshinQuestBoard/1.0' },
+        redirect: 'manual',
+        signal: controller.signal
+      });
+    } catch (err) {
+      clearTimeout(timeoutId);
+      if (err && err.name === 'AbortError') {
+        throw new Error('หมดเวลาเชื่อมต่อขณะโหลดไฟล์ปฏิทิน .ics');
+      }
+      throw err;
+    }
+
+    if (res.status >= 300 && res.status < 400) {
+      clearTimeout(timeoutId);
+      const location = res.headers.get('location');
+      if (!location) {
+        throw new Error(`โหลดลิงก์ปฏิทินไม่สำเร็จ (HTTP ${res.status})`);
+      }
+      if (hop >= maxRedirects) {
+        throw new Error('ลิงก์ปฏิทินมีการเปลี่ยนเส้นทางหลายชั้นเกินกำหนด');
+      }
+      currentUrl = validateSafeExternalHttpsUrl(new URL(location, currentUrl).toString());
+      continue;
+    }
+
+    try {
+      if (!res.ok) {
+        throw new Error(`โหลดลิงก์ปฏิทินไม่สำเร็จ (HTTP ${res.status})`);
+      }
+      const contentLen = Number(res.headers.get('content-length') || 0);
+      if (contentLen > maxBytes) {
+        throw new Error('ไฟล์ปฏิทินมีขนาดใหญ่เกินกำหนด (เกิน 2 MB)');
+      }
+      const text = await res.text();
+      if (Buffer.byteLength(text, 'utf8') > maxBytes) {
+        throw new Error('ไฟล์ปฏิทินมีขนาดใหญ่เกินกำหนด (เกิน 2 MB)');
+      }
+      return text;
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  }
+
+  throw new Error('ไม่สามารถโหลดลิงก์ปฏิทินได้');
 }
 
 function maskIcsUrl(rawUrl) {
@@ -413,6 +493,19 @@ function createClassroomSync({
 }) {
   let autoSyncTimer = null;
   let isSyncing = false;
+  const usedOAuthNonces = new Map();
+
+  function markAndCheckOAuthNonce(nonce, expMs) {
+    const now = Date.now();
+    for (const [k, exp] of usedOAuthNonces.entries()) {
+      if (exp < now) usedOAuthNonces.delete(k);
+    }
+    if (!nonce || usedOAuthNonces.has(nonce)) {
+      return false;
+    }
+    usedOAuthNonces.set(nonce, Number(expMs) || now + 10 * 60 * 1000);
+    return true;
+  }
 
   async function loadConfig() {
     const envClientId = process.env.GOOGLE_CLIENT_ID ? String(process.env.GOOGLE_CLIENT_ID).trim() : '';
@@ -432,8 +525,22 @@ function createClassroomSync({
         await storage.setJson('classroom-config', fallback);
         return fallback;
       }
-      const storedSecret = parsed?.oauth?.clientSecret ? decryptSecret(parsed.oauth.clientSecret) : '';
-      return {
+      const rawStoredSecret = parsed?.oauth?.clientSecret ? String(parsed.oauth.clientSecret) : '';
+      const storedSecret = rawStoredSecret ? decryptSecret(rawStoredSecret) : '';
+      const rawAccounts = Array.isArray(parsed?.accounts) ? parsed.accounts : [];
+      const rawFeeds = Array.isArray(parsed?.icsFeeds) ? parsed.icsFeeds : [];
+
+      const hasKey = Boolean(getStorageEncryptionKey());
+      const hasPlaintextSecrets = hasKey && (
+        (rawStoredSecret && !rawStoredSecret.startsWith('enc:v1:')) ||
+        rawAccounts.some((acc) => (
+          (acc?.accessToken && !String(acc.accessToken).startsWith('enc:v1:')) ||
+          (acc?.refreshToken && !String(acc.refreshToken).startsWith('enc:v1:'))
+        )) ||
+        rawFeeds.some((feed) => (feed?.url && !String(feed.url).startsWith('enc:v1:')))
+      );
+
+      const decryptedCfg = {
         oauth: {
           clientId: parsed?.oauth?.clientId ? String(parsed.oauth.clientId) : envClientId,
           clientSecret: storedSecret || envClientSecret
@@ -444,22 +551,24 @@ function createClassroomSync({
           skipTurnedIn: parsed?.settings?.skipTurnedIn !== undefined ? Boolean(parsed.settings.skipTurnedIn) : DEFAULT_SETTINGS.skipTurnedIn,
           autoSyncMinutes: parsed?.settings?.autoSyncMinutes !== undefined ? Number(parsed.settings.autoSyncMinutes) : DEFAULT_SETTINGS.autoSyncMinutes
         },
-        accounts: Array.isArray(parsed?.accounts)
-          ? parsed.accounts.map((acc) => ({
-            ...acc,
-            accessToken: acc?.accessToken ? decryptSecret(acc.accessToken) : '',
-            refreshToken: acc?.refreshToken ? decryptSecret(acc.refreshToken) : ''
-          }))
-          : [],
-        icsFeeds: Array.isArray(parsed?.icsFeeds)
-          ? parsed.icsFeeds.map((feed) => ({
-            ...feed,
-            url: feed?.url ? decryptSecret(feed.url) : ''
-          }))
-          : [],
+        accounts: rawAccounts.map((acc) => ({
+          ...acc,
+          accessToken: acc?.accessToken ? decryptSecret(acc.accessToken) : '',
+          refreshToken: acc?.refreshToken ? decryptSecret(acc.refreshToken) : ''
+        })),
+        icsFeeds: rawFeeds.map((feed) => ({
+          ...feed,
+          url: feed?.url ? decryptSecret(feed.url) : ''
+        })),
         dismissedExternalIds: Array.isArray(parsed?.dismissedExternalIds) ? parsed.dismissedExternalIds : [],
         lastGlobalSyncAt: parsed?.lastGlobalSyncAt || null
       };
+
+      if (hasPlaintextSecrets) {
+        await saveConfig(decryptedCfg);
+      }
+
+      return decryptedCfg;
     } catch (err) {
       console.error('Error reading classroom-config:', err);
       return fallback;
@@ -584,7 +693,7 @@ function createClassroomSync({
       {
         label: String(label || '').trim(),
         redirectUri,
-        nonce: crypto.randomBytes(8).toString('hex'),
+        nonce: crypto.randomBytes(16).toString('hex'),
         exp: Date.now() + 10 * 60 * 1000
       },
       cfg.oauth.clientSecret
@@ -624,7 +733,7 @@ function createClassroomSync({
     }
 
     const stateEntry = verifyOAuthState(state, cfg.oauth.clientSecret);
-    if (!stateEntry) {
+    if (!stateEntry || !markAndCheckOAuthNonce(stateEntry.nonce, stateEntry.exp)) {
       throw new Error('รหัสยืนยัน OAuth หมดอายุหรือไม่ถูกต้อง กรุณาลองเชื่อมต่อใหม่อีกครั้ง');
     }
 
@@ -839,34 +948,11 @@ function createClassroomSync({
   }
 
   async function fetchAssignmentsForIcsFeed(feed, cfg) {
-    const safeFeedUrl = validateSafeExternalHttpsUrl(feed.url);
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 10000);
-    let icsText = '';
-    try {
-      const res = await fetch(safeFeedUrl, {
-        headers: { 'User-Agent': 'GenshinQuestBoard/1.0' },
-        signal: controller.signal
-      });
-      if (!res.ok) {
-        throw new Error(`โหลดลิงก์ปฏิทินไม่สำเร็จ (HTTP ${res.status})`);
-      }
-      const contentLen = Number(res.headers.get('content-length') || 0);
-      if (contentLen > 2 * 1024 * 1024) {
-        throw new Error('ไฟล์ปฏิทินมีขนาดใหญ่เกินกำหนด (เกิน 2 MB)');
-      }
-      icsText = await res.text();
-      if (Buffer.byteLength(icsText, 'utf8') > 2 * 1024 * 1024) {
-        throw new Error('ไฟล์ปฏิทินมีขนาดใหญ่เกินกำหนด (เกิน 2 MB)');
-      }
-    } catch (err) {
-      if (err && err.name === 'AbortError') {
-        throw new Error('หมดเวลาเชื่อมต่อขณะโหลดไฟล์ปฏิทิน .ics');
-      }
-      throw err;
-    } finally {
-      clearTimeout(timeoutId);
-    }
+    const icsText = await fetchSafeExternalText(feed.url, {
+      maxRedirects: 3,
+      timeoutMs: 10000,
+      maxBytes: 2 * 1024 * 1024
+    });
 
     if (!icsText.includes('BEGIN:VCALENDAR')) {
       throw new Error('ไฟล์ที่โหลดไม่ใช่รูปแบบปฏิทิน iCalendar (.ics) ที่ถูกต้อง');
@@ -1217,6 +1303,7 @@ module.exports = {
   signOAuthState,
   verifyOAuthState,
   validateSafeExternalHttpsUrl,
+  assertExternalHostResolvesPublic,
   maskIcsUrl,
   encryptSecret,
   decryptSecret,

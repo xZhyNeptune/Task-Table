@@ -4267,6 +4267,11 @@ body.theme-light .cr-empty-box {
   margin-top: 8px;
 }
 
+#auth-lock-modal {
+  background: rgba(8, 11, 22, 0.96);
+  backdrop-filter: blur(18px);
+}
+
 .auth-lock-modal-box {
   max-width: 440px;
 }

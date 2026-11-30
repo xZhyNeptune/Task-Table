@@ -186,77 +186,20 @@ if (!IS_VERCEL && !fs.existsSync(DATA_DIR)) {
 }
 const storage = createStorage(DATA_DIR);
 
-// สร้างข้อมูลตัวอย่างเริ่มต้นหากยังไม่มีไฟล์ข้อมูล
-function getInitialSampleTasks() {
-  const now = Date.now();
-  const oneDay = 24 * 60 * 60 * 1000;
-  const toLocalISO = (ms) => {
-    const d = new Date(ms);
-    const tzOffset = d.getTimezoneOffset() * 60000;
-    return new Date(d.getTime() - tzOffset).toISOString().slice(0, 16);
-  };
-
-  return [
-    {
-      id: 'quest-sample-1',
-      title: 'สรุปรายงานโปรเจกต์ประจำสัปดาห์',
-      course: 'COE67-376 หัวข้อพิเศษด้านวิศวกรรมคอมพิวเตอร์และปัญญาประดิษฐ์',
-      description: 'รวบรวมข้อมูลความคืบหน้าของสมาชิกในทีม พร้อมจัดทำสไลด์นำเสนอ 10 หน้า',
-      dueDate: toLocalISO(now + oneDay * 1),
-      workType: 'group',
-      status: 'todo',
-      createdAt: now - oneDay,
-      updatedAt: now - oneDay,
-      completedAt: null
-    },
-    {
-      id: 'quest-sample-2',
-      title: 'การบ้านวิชาอัลกอริทึมและโครงสร้างข้อมูล',
-      course: 'COE67-243 การเรียนรู้ของเครื่อง 2',
-      description: 'ทำแบบฝึกหัดบทที่ 5 เรื่อง Graph Traversal และส่งไฟล์ PDF ในระบบ',
-      dueDate: toLocalISO(now + oneDay * 3),
-      workType: 'solo',
-      status: 'todo',
-      createdAt: now - oneDay,
-      updatedAt: now - oneDay,
-      completedAt: null
-    },
-    {
-      id: 'quest-sample-3',
-      title: 'ออกแบบ UI หน้าเว็บและระบบฐานข้อมูล',
-      course: 'COE67-332 การพัฒนาโปรแกรมสำหรับอุปกรณ์ไร้สาย',
-      description: 'จัดทำ Mockup ธีม Teyvat และเชื่อมต่อระบบซิงค์ข้อมูลระหว่างคอมกับมือถือ',
-      dueDate: toLocalISO(now + oneDay * 2),
-      workType: 'group',
-      status: 'in_progress',
-      createdAt: now - oneDay * 2,
-      updatedAt: now - 3600000,
-      completedAt: null
-    },
-    {
-      id: 'quest-sample-4',
-      title: 'อ่านบทความวิจัยและเขียนสรุป 1 หน้ากระดาษ',
-      course: 'COE67-342 การประมวลผลภาษาธรรมชาติ',
-      description: 'สรุปใจความสำคัญและวิเคราะห์ผลลัพธ์จากเปเปอร์ที่อาจารย์มอบหมาย',
-      dueDate: toLocalISO(now - oneDay * 0.5),
-      workType: 'solo',
-      status: 'done',
-      createdAt: now - oneDay * 3,
-      updatedAt: now - 3600000 * 5,
-      completedAt: now - 3600000 * 5 // ทำเสร็จเมื่อ 5 ชั่วโมงที่แล้ว (จะหายไปในอีก ~2 วัน 19 ชม.)
-    }
-  ];
-}
+const SAMPLE_TASK_ID_REGEX = /^quest-sample-\d+$/;
 
 async function loadTasks() {
   try {
     const parsed = await storage.getJson('tasks', null);
-    if (!parsed) {
-      const sample = getInitialSampleTasks();
-      await storage.setJson('tasks', sample);
-      return sample;
+    if (!Array.isArray(parsed)) {
+      await storage.setJson('tasks', []);
+      return [];
     }
-    return Array.isArray(parsed) ? parsed : [];
+    const cleaned = parsed.filter((t) => !(t && SAMPLE_TASK_ID_REGEX.test(String(t.id || ''))));
+    if (cleaned.length !== parsed.length) {
+      await storage.setJson('tasks', cleaned);
+    }
+    return cleaned;
   } catch (err) {
     console.error('Error reading tasks:', err);
     return [];

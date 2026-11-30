@@ -1,0 +1,1475 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>กระดานภารกิจแห่ง Teyvat | Genshin Impact Task Board</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Kanit:wght@300;400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- ==================== คลังไอคอนและลวดลายฉลุ Genshin Impact Official UI (Bespoke SVG Sprite) ==================== -->
+  <svg id="genshin-svg-sprite" xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden;" aria-hidden="true">
+    <defs>
+      <linearGradient id="giGoldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#fff8df" />
+        <stop offset="48%" stop-color="#e7c680" />
+        <stop offset="100%" stop-color="#b3883b" />
+      </linearGradient>
+      <linearGradient id="giTaperingLine" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="currentColor" stop-opacity="0" />
+        <stop offset="22%" stop-color="currentColor" stop-opacity="0.55" />
+        <stop offset="50%" stop-color="currentColor" stop-opacity="0.95" />
+        <stop offset="78%" stop-color="currentColor" stop-opacity="0.55" />
+        <stop offset="100%" stop-color="currentColor" stop-opacity="0" />
+      </linearGradient>
+
+      <!-- Hollow Genshin Menu Diamond Bullet (ตรงตามหน้า Settings ในเกม) -->
+      <symbol id="gi-menu-diamond" viewBox="0 0 16 16">
+        <polygon points="8,1.5 14.5,8 8,14.5 1.5,8" fill="none" stroke="currentColor" stroke-width="1.35" />
+        <polygon points="8,5.2 10.8,8 8,10.8 5.2,8" fill="currentColor" />
+      </symbol>
+
+      <!-- Genshin Settings Overlapping Gear-Astrolabe Crest -->
+      <symbol id="gi-header-gear" viewBox="0 0 36 36">
+        <!-- เฟืองเล็กซ้อนด้านหลังขวาบน (เหมือนไอคอน Settings ในภาพ) -->
+        <g transform="translate(24.5, 10.5)" opacity="0.46">
+          <circle cx="0" cy="0" r="5.6" fill="none" stroke="currentColor" stroke-width="2.2" />
+          <path d="M0,-8 L0,-6.2 M0,6.2 L0,8 M-8,0 L-6.2,0 M6.2,0 L8,0 M-5.6,-5.6 L-4.3,-4.3 M4.3,4.3 L5.6,5.6 M5.6,-5.6 L4.3,-4.3 M-4.3,4.3 L-5.6,5.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+        </g>
+        <!-- เหรียญเฟืองดาราศาสตร์หลักด้านหน้า -->
+        <g transform="translate(15, 19)">
+          <circle cx="0" cy="0" r="10.2" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="2.4" />
+          <path d="M0,-13.6 L0,-10.8 M0,10.8 L0,13.6 M-13.6,0 L-10.8,0 M10.8,0 L13.6,0 M-9.6,-9.6 L-7.6,-7.6 M7.6,7.6 L9.6,9.6 M9.6,-9.6 L7.6,-7.6 M-7.6,7.6 L-9.6,9.6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+          <path d="M0,-6.2 C1,-2.2, 2.2,-1, 6.2,0 C2.2,1, 1,2.2, 0,6.2 C-1,2.2, -2.2,1, -6.2,0 C-2.2,-1, -1,-2.2, 0,-6.2 Z" fill="currentColor" />
+        </g>
+      </symbol>
+
+      <!-- 1. Primogem 4-Point Faceted Star -->
+      <symbol id="gi-primogem" viewBox="0 0 32 32">
+        <path d="M16 1.5 C17.6 10.4, 21.6 14.4, 30.5 16 C21.6 17.6, 17.6 21.6, 16 30.5 C14.4 21.6, 10.4 17.6, 1.5 16 C10.4 14.4, 14.4 10.4, 16 1.5 Z" fill="currentColor" />
+        <polygon points="16,7 20,16 16,25 12,16" fill="#ffffff" fill-opacity="0.45" />
+        <polygon points="7,16 16,12 25,16 16,20" fill="#ffffff" fill-opacity="0.3" />
+        <circle cx="16" cy="16" r="2.3" fill="#ffffff" />
+      </symbol>
+
+      <!-- 2. Daily Commission / Guild Quest Rhombus Emblem -->
+      <symbol id="gi-commission" viewBox="0 0 32 32">
+        <polygon points="16,2 30,16 16,30 2,16" fill="none" stroke="currentColor" stroke-width="2" />
+        <polygon points="16,6 26,16 16,26 6,16" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.1" />
+        <path d="M16 7.5 C17 12.8, 19.2 15, 24.5 16 C19.2 17, 17 19.2, 16 24.5 C15 19.2, 12.8 17, 7.5 16 C12.8 15, 15 12.8, 16 7.5 Z" fill="currentColor" />
+        <circle cx="16" cy="16" r="2" fill="#182038" />
+      </symbol>
+
+      <!-- 3. World Quest Emblem (ช่อง: ยังไม่ทำ) -->
+      <symbol id="gi-quest-world" viewBox="0 0 36 36">
+        <polygon points="18,2.5 33.5,18 18,33.5 2.5,18" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="2" />
+        <polyline points="12,5.5 18,0.8 24,5.5" fill="none" stroke="currentColor" stroke-width="1.5" />
+        <polyline points="12,30.5 18,35.2 24,30.5" fill="none" stroke="currentColor" stroke-width="1.5" />
+        <polygon points="18,8 28,18 18,28 8,18" fill="none" stroke="currentColor" stroke-width="1.3" />
+        <path d="M18 10 C19 14.5, 21.5 17, 26 18 C21.5 19, 19 21.5, 18 26 C17 21.5, 14.5 19, 10 18 C14.5 17, 17 14.5, 18 10 Z" fill="currentColor" />
+      </symbol>
+
+      <!-- 4. Active Navigating Quest Target (ช่อง: กำลังทำ - เหมือนปุ่ม Navigate ในเกม) -->
+      <symbol id="gi-quest-navigate" viewBox="0 0 36 36">
+        <path d="M9,4 L4,4 L4,9 M27,4 L32,4 L32,9 M9,32 L4,32 L4,27 M27,32 L32,32 L32,27" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        <polygon points="18,4.5 31.5,18 18,31.5 4.5,18" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="2" />
+        <path d="M18 9 C19.3 14.6, 21.4 16.7, 27 18 C21.4 19.3, 19.3 21.4, 18 27 C16.7 21.4, 14.6 19.3, 9 18 C14.6 16.7, 16.7 14.6, 18 9 Z" fill="currentColor" />
+        <circle cx="18" cy="18" r="2.4" fill="#fffdf5" />
+      </symbol>
+
+      <!-- 5. Completed Quest Guild Seal (ช่อง: ทำเสร็จแล้ว) -->
+      <symbol id="gi-quest-complete" viewBox="0 0 36 36">
+        <polygon points="18,2 23,6 30,6 30,13 34,18 30,23 30,30 23,30 18,34 13,30 6,30 6,23 2,18 6,13 6,6 13,6" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" />
+        <circle cx="18" cy="18" r="9.5" fill="none" stroke="currentColor" stroke-width="1.3" />
+        <path d="M12.8 18.2 L16.5 21.8 L23.8 14.2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+
+      <!-- 6. Genshin Co-op Mode Emblem (งานกลุ่ม) -->
+      <symbol id="gi-coop" viewBox="0 0 24 24">
+        <path d="M12 2 L15 7.5 L21 9 L16.8 13.8 L17.8 20 L12 17.2 L6.2 20 L7.2 13.8 L3 9 L9 7.5 Z" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+        <circle cx="12" cy="9.2" r="2.1" fill="currentColor" />
+        <circle cx="8.4" cy="14.6" r="1.8" fill="currentColor" />
+        <circle cx="15.6" cy="14.6" r="1.8" fill="currentColor" />
+      </symbol>
+
+      <!-- 7. Traveler Solo Quest Crest (งานเดี่ยว - เส้นวงแหวนเรียบคมกริบ) -->
+      <symbol id="gi-solo" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="1.25" opacity="0.82" />
+        <path d="M12 3 C13.2 9.2, 14.8 10.8, 21 12 C14.8 13.2, 13.2 14.8, 12 21 C10.8 14.8, 9.2 13.2, 3 12 C9.2 10.8, 10.8 9.2, 12 3 Z" fill="currentColor" />
+      </symbol>
+
+      <!-- 8. Sumeru Akademiya / Ornate Course Scroll Crest (รายวิชา) -->
+      <symbol id="gi-akasha" viewBox="0 0 24 24">
+        <path d="M4 5.5 C4 4.4, 5 3.5, 6.2 3.5 L19.5 3.5 L19.5 18.5 L6.2 18.5 C5 18.5, 4 19.4, 4 20.5 Z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+        <path d="M4 18.5 C4 17.2, 5.1 16.5, 6.5 16.5 L19.5 16.5 L19.5 20.5 L6.2 20.5 C4.9 20.5, 4 19.7, 4 18.5 Z" fill="none" stroke="currentColor" stroke-width="1.6" />
+        <polygon points="12,7 14.8,10 12,13 9.2,10" fill="currentColor" />
+      </symbol>
+
+      <!-- 9. Teleport Waypoint Spire (เสาวาร์ป QR มือถือ) -->
+      <symbol id="gi-waypoint" viewBox="0 0 24 24">
+        <polygon points="12,1.5 15,5 12,8.5 9,5" fill="currentColor" />
+        <path d="M8.5 9.5 L12 7.8 L15.5 9.5 L13.8 17.8 L12 19.5 L10.2 17.8 Z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+        <path d="M6 12 L8.2 10.5 M18 12 L15.8 10.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+        <ellipse cx="12" cy="21.2" rx="5.5" ry="1.4" fill="none" stroke="currentColor" stroke-width="1.5" />
+      </symbol>
+
+      <!-- 10. Paimon Astrolabe Time Clock (พักหน้าจอ / กำหนดเวลา) -->
+      <symbol id="gi-paimon-clock" viewBox="0 0 24 24">
+        <circle cx="12" cy="13" r="8.5" fill="currentColor" fill-opacity="0.15" stroke="currentColor" stroke-width="1.7" />
+        <path d="M9.5 2.5 L14.5 2.5 M12 2.5 L12 4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+        <polyline points="12,8 12,13 15.6,14.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+        <polygon points="12,5.6 13,7 12,8.4 11,7" fill="currentColor" />
+      </symbol>
+
+      <!-- 11. Adventurer Chronicle / Schedule Calendar (ปฏิทินงาน) -->
+      <symbol id="gi-chronicle" viewBox="0 0 24 24">
+        <rect x="3.5" y="4.5" width="17" height="16" rx="2.5" fill="currentColor" fill-opacity="0.15" stroke="currentColor" stroke-width="1.7" />
+        <line x1="3.5" y1="9.2" x2="20.5" y2="9.2" stroke="currentColor" stroke-width="1.6" />
+        <line x1="8" y1="2.5" x2="8" y2="6.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+        <line x1="16" y1="2.5" x2="16" y2="6.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+        <polygon points="12,11.3 15,14.5 12,17.7 9,14.5" fill="currentColor" />
+      </symbol>
+
+      <!-- 12. Radiant Spincrystal Disc (แผ่นเสียงเพลง Teyvat - เส้นร่องเสียงคมเรียบ) -->
+      <symbol id="gi-spincrystal" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9.5" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.5" />
+        <circle cx="12" cy="12" r="6.3" fill="none" stroke="currentColor" stroke-width="0.95" opacity="0.72" />
+        <path d="M12 7.2 C12.8 10.5, 13.5 11.2, 16.8 12 C13.5 12.8, 12.8 13.5, 12 16.8 C11.2 13.5, 10.5 12.8, 7.2 12 C10.5 11.2, 11.2 10.5, 12 7.2 Z" fill="currentColor" />
+        <circle cx="12" cy="12" r="1.4" fill="#1b2030" />
+      </symbol>
+
+      <!-- 13. Nation Vision Diamond Emblem (สัญลักษณ์เมือง) -->
+      <symbol id="gi-vision-frame" viewBox="0 0 24 24">
+        <polygon points="12,2 21,12 12,22 3,12" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.8" />
+        <path d="M2 12 L5 9.5 M22 12 L19 9.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+        <polygon points="12,6.8 16.6,12 12,17.2 7.4,12" fill="currentColor" />
+      </symbol>
+
+      <!-- 14. Genshin Primary Action Concentric Target Ring (ปุ่มยืนยัน / เพิ่มงาน แบบในเกม) -->
+      <symbol id="gi-confirm-ring" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9.2" fill="none" stroke="#e8c980" stroke-width="2" />
+        <circle cx="12" cy="12" r="5.5" fill="none" stroke="#fff3d1" stroke-width="1.5" />
+        <polygon points="12,8.5 15.5,12 12,15.5 8.5,12" fill="#ffe6a3" />
+      </symbol>
+
+      <!-- 15. Genshin Modal Close X Medallion (ถอดแบบจากปุ่มวงกลม X มุมขวาบนของหน้า Settings ในเกม) -->
+      <symbol id="gi-close-medallion" viewBox="0 0 32 32">
+        <circle cx="16" cy="16" r="14.2" fill="none" stroke="#ece5d8" stroke-width="1.1" stroke-opacity="0.48" />
+        <circle cx="16" cy="16" r="11.6" fill="#ece5d8" />
+        <path d="M11.6 11.6 L20.4 20.4 M20.4 11.6 L11.6 20.4" stroke="#3b4255" stroke-width="2.6" stroke-linecap="round" />
+      </symbol>
+
+      <!-- 16. Feather Quill Edit Icon (แก้ไขภารกิจ) -->
+      <symbol id="gi-quill-edit" viewBox="0 0 20 20">
+        <path d="M14.8 2.5 C16.5 2.5, 17.5 3.6, 17.5 5.2 C17.5 8.2, 13.5 12.6, 8.2 15.2 L4 16.5 L5.3 12.3 C7.9 7, 11.8 2.5, 14.8 2.5 Z" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+        <line x1="3" y1="17.5" x2="11" y2="17.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+      </symbol>
+
+      <!-- 17. Dissolve / Delete Artifact Icon (ลบภารกิจ) -->
+      <symbol id="gi-trash-burn" viewBox="0 0 20 20">
+        <path d="M4.5 5.5 L15.5 5.5 M7.5 5.5 L8.2 3.2 L11.8 3.2 L12.5 5.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M6 5.5 L6.8 16.2 C6.9 17, 7.5 17.5, 8.3 17.5 L11.7 17.5 C12.5 17.5, 13.1 17, 13.2 16.2 L14 5.5" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+        <polygon points="10,8.5 12,11.2 10,13.9 8,11.2" fill="currentColor" />
+      </symbol>
+
+      <!-- 18. Celestial Hourglass (เวลานับถอยหลัง / ความด่วน) -->
+      <symbol id="gi-hourglass" viewBox="0 0 20 20">
+        <path d="M5 2.5 L15 2.5 M5 17.5 L15 17.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+        <path d="M6.2 2.5 C6.2 6.8, 10 8.5, 10 10 C10 11.5, 6.2 13.2, 6.2 17.5 L13.8 17.5 C13.8 13.2, 10 11.5, 10 10 C10 8.5, 13.8 6.8, 13.8 2.5 Z" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+      </symbol>
+
+      <!-- 19. Genshin Sleek Hairline Corner (เส้นขีดมุมบางเฉียบคมกริบประดับเพชรกลวง) -->
+      <symbol id="gi-corner-ornament" viewBox="0 0 36 36">
+        <path d="M2.5 28 L2.5 5.5 L5.5 2.5 L28 2.5" fill="none" stroke="currentColor" stroke-width="1.15" opacity="0.85" />
+        <path d="M6.2 19 L6.2 6.2 L19 6.2" fill="none" stroke="currentColor" stroke-width="0.75" opacity="0.52" />
+        <polygon points="6.2,3.4 9,6.2 6.2,9 3.4,6.2" fill="none" stroke="currentColor" stroke-width="1.05" />
+        <circle cx="6.2" cy="6.2" r="1" fill="currentColor" />
+      </symbol>
+
+      <!-- 20. Genshin Architectural Tapered Line Divider (เส้นขีดเรียวยาวคมกริบ คั่นด้วยเพชรคู่ตรงกลาง) -->
+      <symbol id="gi-divider-crest" viewBox="0 0 300 14">
+        <line x1="4" y1="7" x2="133" y2="7" stroke="url(#giTaperingLine)" stroke-width="1.05" />
+        <line x1="167" y1="7" x2="296" y2="7" stroke="url(#giTaperingLine)" stroke-width="1.05" />
+        <polygon points="139,7 141.5,4.5 144,7 141.5,9.5" fill="currentColor" opacity="0.72" />
+        <polygon points="150,2 155,7 150,12 145,7" fill="none" stroke="currentColor" stroke-width="1.15" />
+        <polygon points="150,4.8 152.2,7 150,9.2 147.8,7" fill="currentColor" />
+        <polygon points="156,7 158.5,4.5 161,7 158.5,9.5" fill="currentColor" opacity="0.72" />
+      </symbol>
+
+      <!-- 21. Daytime Sun / Night Moon / Auto Astrolabe Icons (ปุ่มโหมดสว่าง/มืด) -->
+      <symbol id="gi-sun" viewBox="0 0 20 20">
+        <circle cx="10" cy="10" r="4.2" fill="currentColor" />
+        <path d="M10 1.8 L10 4.2 M10 15.8 L10 18.2 M1.8 10 L4.2 10 M15.8 10 L18.2 10 M4.2 4.2 L5.9 5.9 M14.1 14.1 L15.8 15.8 M15.8 4.2 L14.1 5.9 M5.9 14.1 L4.2 15.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+      </symbol>
+      <symbol id="gi-moon" viewBox="0 0 20 20">
+        <path d="M13.8 3.2 A 7.2 7.2 0 1 0 16.8 13.8 A 5.6 5.6 0 1 1 13.8 3.2 Z" fill="currentColor" />
+        <polygon points="14.5,4.5 15.3,6.2 17,7 15.3,7.8 14.5,9.5 13.7,7.8 12,7 13.7,6.2" fill="currentColor" />
+      </symbol>
+
+      <!-- 22. Google Classroom Akasha Terminal Tablet Crest -->
+      <symbol id="gi-classroom" viewBox="0 0 24 24">
+        <rect x="3" y="4.5" width="18" height="14" rx="2.2" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.5" />
+        <path d="M8.5 20.5 L15.5 20.5 M12 18.5 L12 20.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+        <polygon points="12,7.6 15.6,11.5 12,15.4 8.4,11.5" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="1.3" />
+        <circle cx="12" cy="11.5" r="1.4" fill="currentColor" />
+      </symbol>
+
+      <!-- 23. Sleek External Link Icon -->
+      <symbol id="gi-external-link" viewBox="0 0 20 20">
+        <path d="M11.5 3.5 L16.5 3.5 L16.5 8.5 M16.2 3.8 L9.5 10.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M14.5 11.5 L14.5 15.5 C14.5 16.1, 14.1 16.5, 13.5 16.5 L4.5 16.5 C3.9 16.5, 3.5 16.1, 3.5 15.5 L3.5 6.5 C3.5 5.9, 3.9 5.5, 4.5 5.5 L8.5 5.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+      </symbol>
+
+      <!-- 24. Twin-Arrow Circular Sync Icon -->
+      <symbol id="gi-sync" viewBox="0 0 20 20">
+        <path d="M15.8 7.5 A 6.2 6.2 0 0 0 5.2 6.2 M4.2 12.5 A 6.2 6.2 0 0 0 14.8 13.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+        <polyline points="13.2,8.2 16.2,8 16.4,5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+        <polyline points="6.8,11.8 3.8,12 3.6,15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+    </defs>
+  </svg>
+
+  <!-- เครื่องเล่นไฟล์เสียงหลัก (เล่นต่อเนื่องทั้งหน้ากระดานงานและหน้าพักหน้าจอนาฬิกา) -->
+  <audio id="teyvat-audio" src="/media/teyvat-ost.mp3" preload="auto" loop></audio>
+
+  <!-- พื้นหลังสไตล์ Genshin Impact พร้อมสไลด์ภาพวิวประจำเมืองของเพลง ละอองดาว และละอองสีเหลืองทอง -->
+  <div class="sky-backdrop">
+    <div id="nation-bg-slideshow" class="nation-bg-slideshow">
+      <div id="nation-bg-slide-a" class="nation-bg-slide"></div>
+      <div id="nation-bg-slide-b" class="nation-bg-slide"></div>
+      <div class="nation-bg-tint-veil"></div>
+    </div>
+    <div class="constellation-grid"></div>
+    <div id="particles-container" class="particles-container"></div>
+    <div class="main-bottom-golden-glow"></div>
+    <div id="main-bottom-particles" class="ss-bottom-particles"></div>
+  </div>
+
+  <!-- ==================== หน้าพักหน้าจอ: นาฬิกาดาราศาสตร์ Genshin Impact (ถอดแบบจากในเกม) ==================== -->
+  <!-- ไม่มีปุ่มควบคุมเพลงในหน้านี้ตามที่กำหนด แต่เสียงเพลงจะดังต่อเนื่องมาถึงหน้านี้ -->
+  <div id="screensaver-overlay" class="screensaver-overlay">
+    <div id="ss-nation-bg-slideshow" class="nation-bg-slideshow">
+      <div id="ss-nation-bg-slide-a" class="nation-bg-slide"></div>
+      <div id="ss-nation-bg-slide-b" class="nation-bg-slide"></div>
+      <div class="nation-bg-tint-veil"></div>
+    </div>
+    <div class="screensaver-bg-aura"></div>
+    <div class="ss-bottom-golden-glow"></div>
+    <div id="ss-bottom-particles" class="ss-bottom-particles"></div>
+    <div id="clock-fx-layer" class="clock-fx-layer"></div>
+
+    <div class="genshin-time-screen-layout">
+      <!-- แผงข้อมูลเวลาด้านซ้าย (เหมือนเมนู Current Time / Wait Until ในเกม Genshin Impact) -->
+      <div class="genshin-time-left-panel">
+        <!-- ลวดลายหัวกระดาษ Genshin -->
+        <svg class="genshin-filigree-divider" viewBox="0 0 220 28" xmlns="http://www.w3.org/2000/svg">
+          <path d="M15 18 C45 18, 65 8, 92 14 L110 4 L128 14 C155 8, 175 18, 205 18" fill="none" stroke="#e5c888" stroke-width="2" stroke-linecap="round"/>
+          <polygon points="110,7 116,14 110,21 104,14" fill="#fff3d1"/>
+          <circle cx="86" cy="15" r="2.2" fill="#e5c888"/>
+          <circle cx="134" cy="15" r="2.2" fill="#e5c888"/>
+        </svg>
+
+        <div class="gt-label">Current Time</div>
+        <div id="ss-digital-time" class="gt-current-time">00:00</div>
+        <div id="ss-thai-date" class="gt-thai-date">กำลังโหลดวันที่...</div>
+
+        <div class="gt-arrow-sep"></div>
+
+        <div class="gt-label">Active Commissions</div>
+        <div class="gt-quest-counts">
+          <div class="gt-quest-row">
+            <span>ยังไม่ทำ</span>
+            <strong id="ss-count-todo">0</strong>
+          </div>
+          <div class="gt-quest-row">
+            <span>กำลังทำ</span>
+            <strong id="ss-count-progress">0</strong>
+          </div>
+          <div class="gt-quest-row">
+            <span>ทำเสร็จแล้ว</span>
+            <strong id="ss-count-done">0</strong>
+          </div>
+        </div>
+        <div class="gt-today-badge" id="ss-time-period-badge">Today</div>
+
+        <!-- ลวดลายท้ายกระดาษ Genshin -->
+        <svg class="genshin-filigree-divider bottom" viewBox="0 0 220 28" xmlns="http://www.w3.org/2000/svg">
+          <path d="M15 10 C45 10, 65 20, 92 14 L110 24 L128 14 C155 20, 175 10, 205 10" fill="none" stroke="#e5c888" stroke-width="2" stroke-linecap="round"/>
+          <polygon points="110,7 116,14 110,21 104,14" fill="#fff3d1"/>
+          <circle cx="86" cy="13" r="2.2" fill="#e5c888"/>
+          <circle cx="134" cy="13" r="2.2" fill="#e5c888"/>
+        </svg>
+      </div>
+
+      <!-- เรือนนาฬิกาดาราศาสตร์ Genshin Impact (ถอดแบบจากภาพต้นฉบับในเกม) -->
+      <div id="genshin-clock-trigger" class="genshin-clock-wrapper" role="button" tabindex="0" aria-label="แตะที่นาฬิกาเพื่อเข้าสู่กระดานภารกิจ">
+        <div class="clock-shockwave ring-1"></div>
+        <div class="clock-shockwave ring-2"></div>
+        <div class="clock-shockwave ring-3"></div>
+
+        <svg class="genshin-clock-svg" viewBox="0 0 520 520" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <!-- พื้นหลังอวกาศและเนบิวลาด้านในแกนนาฬิกา (Dark Mode) -->
+            <radialGradient id="cosmicCoreGrad" cx="62%" cy="42%" r="65%">
+              <stop offset="0%" stop-color="#2c4982" />
+              <stop offset="35%" stop-color="#141e3d" />
+              <stop offset="75%" stop-color="#0b0e1f" />
+              <stop offset="100%" stop-color="#050711" />
+            </radialGradient>
+
+            <!-- พื้นหลังท้องฟ้าดาราศาสตร์สว่างด้านในแกนนาฬิกา (Light Mode) -->
+            <radialGradient id="daytimeCoreGrad" cx="55%" cy="38%" r="68%">
+              <stop offset="0%" stop-color="#7ec4ff" />
+              <stop offset="42%" stop-color="#3c84d6" />
+              <stop offset="80%" stop-color="#235aa3" />
+              <stop offset="100%" stop-color="#19427d" />
+            </radialGradient>
+
+            <radialGradient id="warmGearNebula" cx="30%" cy="68%" r="55%">
+              <stop offset="0%" stop-color="#6b5023" stop-opacity="0.45" />
+              <stop offset="60%" stop-color="#2a1f14" stop-opacity="0.15" />
+              <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+            </radialGradient>
+
+            <linearGradient id="goldLineGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#f7e3b5" />
+              <stop offset="50%" stop-color="#d4b375" />
+              <stop offset="100%" stop-color="#9c7a40" />
+            </linearGradient>
+
+            <linearGradient id="gearGoldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#fff0c7" />
+              <stop offset="45%" stop-color="#d8b56c" />
+              <stop offset="100%" stop-color="#7d6029" />
+            </linearGradient>
+
+            <linearGradient id="handIvoryGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#ffffff" />
+              <stop offset="65%" stop-color="#f5e7c6" />
+              <stop offset="100%" stop-color="#d8b979" />
+            </linearGradient>
+
+            <filter id="softGoldGlow" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="3.5" result="blur" />
+              <feComposite in="SourceGraphic" in2="blur" operator="over" />
+            </filter>
+
+            <filter id="handBrightGlow" x="-40%" y="-40%" width="180%" height="180%">
+              <feGaussianBlur stdDeviation="4.5" result="blur" />
+              <feComposite in="SourceGraphic" in2="blur" operator="over" />
+            </filter>
+
+            <!-- กรอบตัดวงกลมแกนกลางสำหรับชุดฟันเฟืองดาราศาสตร์ -->
+            <clipPath id="innerStarCoreClip">
+              <circle cx="260" cy="260" r="136" />
+            </clipPath>
+
+            <!-- ครึ่งวงกลมสำหรับเฟสพระจันทร์ซ้าย/ขวา -->
+            <clipPath id="leftPhaseClip">
+              <circle cx="114" cy="260" r="12" />
+            </clipPath>
+            <clipPath id="rightPhaseClip">
+              <circle cx="406" cy="260" r="12" />
+            </clipPath>
+          </defs>
+
+          <!-- ==================== ชั้นที่ 1: วงแหวนรูนคู่ชั้นนอกสุด + ยอดแหลม 4 ทิศ ==================== -->
+          <g class="astrolabe-outer-ring">
+            <!-- วงกลมคู่ชั้นนอก -->
+            <circle cx="260" cy="260" r="244" fill="none" stroke="url(#goldLineGrad)" stroke-width="1.6" opacity="0.78" />
+            <circle cx="260" cy="260" r="231" fill="none" stroke="url(#goldLineGrad)" stroke-width="1.2" opacity="0.65" />
+            <!-- อักษรรูนโบราณระหว่างวงแหวนชั้นนอก -->
+            <circle cx="260" cy="260" r="237.5" fill="none" stroke="#e5c787" stroke-width="3.5" stroke-dasharray="1.5 5.5 3 4.5 1.5 6" opacity="0.55" />
+
+            <!-- ยอดแหลม 4 ทิศหลัก (บน, ล่าง, ซ้าย, ขวา) พร้อมรูเพชรตามภาพต้นฉบับ -->
+            <!-- บน -->
+            <path d="M260 2 L267 16 L260 13 L253 16 Z" fill="url(#goldLineGrad)" />
+            <polygon points="260,14 264,20 260,26 256,20" fill="none" stroke="url(#goldLineGrad)" stroke-width="1.4" />
+            <!-- ล่าง -->
+            <path d="M260 518 L267 504 L260 507 L253 504 Z" fill="url(#goldLineGrad)" />
+            <polygon points="260,506 264,500 260,494 256,500" fill="none" stroke="url(#goldLineGrad)" stroke-width="1.4" />
+            <!-- ซ้าย -->
+            <path d="M2 260 L16 267 L13 260 L16 253 Z" fill="url(#goldLineGrad)" />
+            <polygon points="14,260 20,264 26,260 20,256" fill="none" stroke="url(#goldLineGrad)" stroke-width="1.4" />
+            <!-- ขวา -->
+            <path d="M518 260 L504 267 L507 260 L504 253 Z" fill="url(#goldLineGrad)" />
+            <polygon points="506,260 500,264 494,260 500,256" fill="none" stroke="url(#goldLineGrad)" stroke-width="1.4" />
+
+            <!-- หมุดดาวทแยง 4 มุม (45, 135, 225, 315 องศา) -->
+            <polygon points="436,84 431,93 427,89" fill="url(#goldLineGrad)" opacity="0.8" />
+            <polygon points="84,84 93,89 89,93" fill="url(#goldLineGrad)" opacity="0.8" />
+            <polygon points="436,436 427,431 431,427" fill="url(#goldLineGrad)" opacity="0.8" />
+            <polygon points="84,436 89,427 93,431" fill="url(#goldLineGrad)" opacity="0.8" />
+          </g>
+
+          <!-- ==================== ชั้นที่ 2: เส้นโครงข่ายดาราศาสตร์ & กรอบหยักแปดเหลี่ยม ==================== -->
+          <g class="astrolabe-frame-lines" opacity="0.85">
+            <!-- เส้นโค้งดาราศาสตร์ตัดผ่านวงแหวน -->
+            <path d="M 118 95 A 210 210 0 0 0 402 425" fill="none" stroke="#c8a86b" stroke-width="0.9" opacity="0.45" />
+            <path d="M 425 118 A 210 210 0 0 1 95 402" fill="none" stroke="#c8a86b" stroke-width="0.9" opacity="0.45" />
+            <path d="M 72 200 A 190 190 0 0 1 448 200" fill="none" stroke="#c8a86b" stroke-width="0.9" opacity="0.4" />
+            <path d="M 72 320 A 190 190 0 0 0 448 320" fill="none" stroke="#c8a86b" stroke-width="0.9" opacity="0.4" />
+            <line x1="260" y1="26" x2="260" y2="494" stroke="#c8a86b" stroke-width="0.8" opacity="0.35" />
+            <line x1="26" y1="260" x2="494" y2="260" stroke="#c8a86b" stroke-width="0.8" opacity="0.35" />
+
+            <!-- วงแหวนกรอบทองหยักมุม 4 ทิศ (เหมือนในภาพที่ 1 และ 2) -->
+            <circle cx="260" cy="260" r="198" fill="none" stroke="url(#goldLineGrad)" stroke-width="2.2" />
+            <circle cx="260" cy="260" r="192" fill="none" stroke="url(#goldLineGrad)" stroke-width="1.1" opacity="0.7" />
+
+            <!-- มุมหยัก 4 มุมทแยงของกรอบทอง -->
+            <path d="M 112 126 L 112 112 L 126 112" fill="none" stroke="url(#goldLineGrad)" stroke-width="2.5" />
+            <path d="M 408 126 L 408 112 L 394 112" fill="none" stroke="url(#goldLineGrad)" stroke-width="2.5" />
+            <path d="M 112 394 L 112 408 L 126 408" fill="none" stroke="url(#goldLineGrad)" stroke-width="2.5" />
+            <path d="M 408 394 L 408 408 L 394 408" fill="none" stroke="url(#goldLineGrad)" stroke-width="2.5" />
+          </g>
+
+          <!-- ==================== ชั้นที่ 3: แกนกลางจักรวาล & ฟันเฟืองทองคำซ้อนเหลื่อม ==================== -->
+          <g clip-path="url(#innerStarCoreClip)">
+            <!-- พื้นหลังอวกาศและกลุ่มดาว -->
+            <circle class="clock-core-bg" cx="260" cy="260" r="136" fill="url(#cosmicCoreGrad)" />
+            <circle cx="260" cy="260" r="136" fill="url(#warmGearNebula)" />
+
+            <!-- จุดดวงดาวระยิบระยับในหน้าปัดแกนกลาง -->
+            <g fill="#ffffff" opacity="0.75">
+              <circle cx="170" cy="180" r="1.1" /><circle cx="310" cy="160" r="1.4" /><circle cx="345" cy="220" r="1.2" />
+              <circle cx="290" cy="210" r="0.9" /><circle cx="195" cy="310" r="1.3" /><circle cx="245" cy="155" r="1" />
+              <circle cx="330" cy="305" r="1.2" /><circle cx="155" cy="245" r="1" /><circle cx="280" cy="345" r="1.4" />
+              <circle cx="355" cy="265" r="1.5" fill="#9be0ff" /><circle cx="325" cy="195" r="1.6" fill="#fff2c2" />
+            </g>
+
+            <!-- เฟืองดาราศาสตร์วงใหญ่เยื้องซ้ายล่าง (หมุนตามเข็มช้าๆ และหมุนเร็วเมื่อคลิก) -->
+            <g class="astrolabe-inner-gear-large" transform="translate(216, 282)">
+              <g class="gear-spin-cw">
+                <!-- ซี่ฟันเฟืองรอบนอก -->
+                <circle cx="0" cy="0" r="108" fill="none" stroke="url(#gearGoldGrad)" stroke-width="7" stroke-dasharray="4.2 4.8" opacity="0.88" />
+                <!-- ขอบวงแหวนเฟือง -->
+                <circle cx="0" cy="0" r="103" fill="none" stroke="url(#gearGoldGrad)" stroke-width="3.5" opacity="0.92" />
+                <circle cx="0" cy="0" r="92" fill="none" stroke="#1b1815" stroke-width="14" opacity="0.75" />
+                <!-- อักษรรูนบนวงเฟือง -->
+                <circle cx="0" cy="0" r="92" fill="none" stroke="url(#gearGoldGrad)" stroke-width="3" stroke-dasharray="2 8 4 6" opacity="0.85" />
+                <circle cx="0" cy="0" r="84" fill="none" stroke="url(#gearGoldGrad)" stroke-width="2" opacity="0.85" />
+                <circle cx="0" cy="0" r="64" fill="none" stroke="url(#gearGoldGrad)" stroke-width="1.2" stroke-dasharray="6 5" opacity="0.6" />
+                <!-- ก้านเฟืองโค้งด้านใน -->
+                <path d="M -84 0 A 84 84 0 0 1 0 -84" fill="none" stroke="url(#gearGoldGrad)" stroke-width="5" opacity="0.45" />
+                <path d="M 84 0 A 84 84 0 0 1 0 84" fill="none" stroke="url(#gearGoldGrad)" stroke-width="5" opacity="0.45" />
+                <line x1="-84" y1="0" x2="84" y2="0" stroke="url(#gearGoldGrad)" stroke-width="1.5" opacity="0.4" />
+                <line x1="0" y1="-84" x2="0" y2="84" stroke="url(#gearGoldGrad)" stroke-width="1.5" opacity="0.4" />
+              </g>
+            </g>
+
+            <!-- เฟืองรองเยื้องขวาบน (หมุนทวนเข็ม) -->
+            <g class="astrolabe-inner-gear-top" transform="translate(312, 162)">
+              <g class="gear-spin-ccw">
+                <circle cx="0" cy="0" r="52" fill="none" stroke="url(#gearGoldGrad)" stroke-width="5" stroke-dasharray="3.5 4.2" opacity="0.72" />
+                <circle cx="0" cy="0" r="48" fill="none" stroke="url(#gearGoldGrad)" stroke-width="2.5" opacity="0.8" />
+                <circle cx="0" cy="0" r="36" fill="none" stroke="url(#gearGoldGrad)" stroke-width="1.6" opacity="0.6" />
+                <circle cx="0" cy="0" r="18" fill="none" stroke="url(#gearGoldGrad)" stroke-width="2" opacity="0.65" />
+              </g>
+            </g>
+
+            <!-- เฟืองรองเยื้องขวาล่าง (หมุนทวนเข็ม) -->
+            <g class="astrolabe-inner-gear-right" transform="translate(344, 294)">
+              <g class="gear-spin-ccw">
+                <circle cx="0" cy="0" r="58" fill="none" stroke="url(#gearGoldGrad)" stroke-width="5" stroke-dasharray="3.8 4.4" opacity="0.75" />
+                <circle cx="0" cy="0" r="54" fill="none" stroke="url(#gearGoldGrad)" stroke-width="3" opacity="0.85" />
+                <circle cx="0" cy="0" r="42" fill="none" stroke="url(#gearGoldGrad)" stroke-width="2" opacity="0.7" />
+              </g>
+            </g>
+
+            <!-- เส้นแกนเล็งกากบาทกลางหน้าปัด -->
+            <line x1="124" y1="260" x2="396" y2="260" stroke="#e5c888" stroke-width="0.9" opacity="0.45" />
+            <line x1="260" y1="124" x2="260" y2="396" stroke="#e5c888" stroke-width="0.9" opacity="0.45" />
+
+            <!-- เฟืองแกนกลาง (Center Hub Gear) -->
+            <g class="astrolabe-center-gear" transform="translate(260, 260)">
+              <g class="gear-spin-ccw">
+                <circle cx="0" cy="0" r="36" fill="#10152a" fill-opacity="0.8" stroke="url(#gearGoldGrad)" stroke-width="5" stroke-dasharray="3.2 3.6" />
+                <circle cx="0" cy="0" r="32" fill="none" stroke="url(#gearGoldGrad)" stroke-width="2.2" />
+                <circle cx="0" cy="0" r="24" fill="none" stroke="#fff3d1" stroke-width="1.2" stroke-dasharray="2 4" />
+              </g>
+            </g>
+          </g>
+
+          <!-- ==================== ชั้นที่ 4: ขอบวงแหวนสเกลเงิน-น้ำเงิน & หมุดเพชร 12 จุด + เฟสจันทร์ 4 ทิศ ==================== -->
+          <g class="inner-bezel-ring">
+            <!-- แถบวงแหวนสเกลรอบหน้าปัดมืด -->
+            <circle cx="260" cy="260" r="144" fill="none" stroke="#2c385c" stroke-width="14" opacity="0.88" />
+            <!-- ขีดสเกลละเอียดรอบวงแหวน -->
+            <circle cx="260" cy="260" r="144" fill="none" stroke="#b9c9ef" stroke-width="12" stroke-dasharray="1.2 6.65" opacity="0.55" />
+            <!-- เส้นขอบนอก-ในของวงแหวนสเกล -->
+            <circle cx="260" cy="260" r="151" fill="none" stroke="#e5d4a7" stroke-width="1.8" opacity="0.9" />
+            <circle cx="260" cy="260" r="137" fill="none" stroke="#ffffff" stroke-width="1.6" opacity="0.9" />
+
+            <!-- หมุดเพชรสีขาว 12 จุดรอบวงแหวนสเกล (ทุกๆ 30 องศา) -->
+            <g fill="#ffffff" filter="url(#softGoldGlow)">
+              <rect x="257" y="111" width="6" height="6" transform="rotate(45 260 114)" />
+              <rect x="257" y="111" width="6" height="6" transform="rotate(30 260 260) rotate(45 260 114)" />
+              <rect x="257" y="111" width="6" height="6" transform="rotate(60 260 260) rotate(45 260 114)" />
+              <rect x="257" y="111" width="6" height="6" transform="rotate(90 260 260) rotate(45 260 114)" />
+              <rect x="257" y="111" width="6" height="6" transform="rotate(120 260 260) rotate(45 260 114)" />
+              <rect x="257" y="111" width="6" height="6" transform="rotate(150 260 260) rotate(45 260 114)" />
+              <rect x="257" y="111" width="6" height="6" transform="rotate(180 260 260) rotate(45 260 114)" />
+              <rect x="257" y="111" width="6" height="6" transform="rotate(210 260 260) rotate(45 260 114)" />
+              <rect x="257" y="111" width="6" height="6" transform="rotate(240 260 260) rotate(45 260 114)" />
+              <rect x="257" y="111" width="6" height="6" transform="rotate(270 260 260) rotate(45 260 114)" />
+              <rect x="257" y="111" width="6" height="6" transform="rotate(300 260 260) rotate(45 260 114)" />
+              <rect x="257" y="111" width="6" height="6" transform="rotate(330 260 260) rotate(45 260 114)" />
+            </g>
+
+            <!-- วงกลมบอกเฟส 4 ทิศบนขอบวงแหวนสเกล (ตรงตามภาพต้นฉบับ 100%) -->
+            <!-- บน (12:00): วงกลมสีขาวเต็มดวง -->
+            <circle cx="260" cy="114" r="12.5" fill="#ffffff" stroke="#e5c888" stroke-width="1.5" filter="url(#softGoldGlow)" />
+
+            <!-- ซ้าย (9:00): ครึ่งบนขาว ครึ่งล่างมืด -->
+            <g clip-path="url(#leftPhaseClip)">
+              <rect x="100" y="246" width="28" height="14" fill="#ffffff" />
+              <rect x="100" y="260" width="28" height="14" fill="#182039" />
+            </g>
+            <circle cx="114" cy="260" r="12" fill="none" stroke="#ffffff" stroke-width="2" />
+
+            <!-- ขวา (3:00): ครึ่งบนขาว ครึ่งล่างมืด -->
+            <g clip-path="url(#rightPhaseClip)">
+              <rect x="392" y="246" width="28" height="14" fill="#ffffff" />
+              <rect x="392" y="260" width="28" height="14" fill="#182039" />
+            </g>
+            <circle cx="406" cy="260" r="12" fill="none" stroke="#ffffff" stroke-width="2" />
+
+            <!-- ล่าง (6:00): วงกลมมืดขอบขาว -->
+            <circle cx="260" cy="406" r="12" fill="#151c33" stroke="#ffffff" stroke-width="2.2" />
+          </g>
+
+          <!-- ==================== ชั้นที่ 5: เหรียญตรา 4 ช่วงเวลา (เที่ยงวัน, รุ่งอรุณ, พลบค่ำ, เที่ยงคืน) ==================== -->
+          <!-- 1. ด้านบน (12:00 เที่ยงวัน - ดวงอาทิตย์เต็มดวง 12 แฉก) -->
+          <g id="medallion-noon" class="time-medallion" transform="translate(260, 62)">
+            <circle cx="0" cy="0" r="31" fill="#1d2233" stroke="url(#goldLineGrad)" stroke-width="2.6" />
+            <circle cx="0" cy="0" r="27" fill="#2c3142" stroke="url(#goldLineGrad)" stroke-width="0.9" opacity="0.6" />
+            <circle cx="0" cy="0" r="10.5" fill="#fff7dc" filter="url(#softGoldGlow)" />
+            <!-- แฉกดวงอาทิตย์ 12 แฉก -->
+            <g fill="#fff7dc">
+              <polygon points="0,-21 2.4,-13 -2.4,-13" />
+              <polygon points="0,-21 2.4,-13 -2.4,-13" transform="rotate(30)" />
+              <polygon points="0,-21 2.4,-13 -2.4,-13" transform="rotate(60)" />
+              <polygon points="0,-21 2.4,-13 -2.4,-13" transform="rotate(90)" />
+              <polygon points="0,-21 2.4,-13 -2.4,-13" transform="rotate(120)" />
+              <polygon points="0,-21 2.4,-13 -2.4,-13" transform="rotate(150)" />
+              <polygon points="0,-21 2.4,-13 -2.4,-13" transform="rotate(180)" />
+              <polygon points="0,-21 2.4,-13 -2.4,-13" transform="rotate(210)" />
+              <polygon points="0,-21 2.4,-13 -2.4,-13" transform="rotate(240)" />
+              <polygon points="0,-21 2.4,-13 -2.4,-13" transform="rotate(270)" />
+              <polygon points="0,-21 2.4,-13 -2.4,-13" transform="rotate(300)" />
+              <polygon points="0,-21 2.4,-13 -2.4,-13" transform="rotate(330)" />
+            </g>
+          </g>
+
+          <!-- 2. ด้านซ้าย (06:00 รุ่งอรุณ - ดวงอาทิตย์ขึ้นครึ่งดวงสีเหลืองทอง) -->
+          <g id="medallion-dawn" class="time-medallion" transform="translate(62, 260)">
+            <circle cx="0" cy="0" r="31" fill="#262b28" stroke="url(#goldLineGrad)" stroke-width="2.6" />
+            <circle cx="0" cy="0" r="27" fill="#3b4229" stroke="url(#goldLineGrad)" stroke-width="0.9" opacity="0.65" />
+            <!-- ดวงอาทิตย์ครึ่งดวงเหนือเส้นขอบฟ้า -->
+            <path d="M -11 6 A 11 11 0 0 1 11 6 Z" fill="#fff799" filter="url(#softGoldGlow)" />
+            <rect x="-13" y="7.5" width="26" height="2.2" rx="1" fill="#fff799" />
+            <!-- แฉกรัศมี 5 แฉก -->
+            <g fill="#fff799">
+              <polygon points="0,-14 2.2,-7 -2.2,-7" />
+              <polygon points="-10,-11 -5,-5 -8,-3.5" />
+              <polygon points="10,-11 5,-5 8,-3.5" />
+              <polygon points="-17,-2 -11,1 -12,4" />
+              <polygon points="17,-2 11,1 12,4" />
+            </g>
+          </g>
+
+          <!-- 3. ด้านขวา (18:00 พลบค่ำ - ดวงอาทิตย์ตกครึ่งดวงสีส้มอมชมพู) -->
+          <g id="medallion-dusk" class="time-medallion" transform="translate(458, 260)">
+            <circle cx="0" cy="0" r="31" fill="#26222c" stroke="url(#goldLineGrad)" stroke-width="2.6" />
+            <circle cx="0" cy="0" r="27" fill="#382c36" stroke="url(#goldLineGrad)" stroke-width="0.9" opacity="0.65" />
+            <path d="M -10 6 A 10 10 0 0 1 10 6 Z" fill="#ffd2be" />
+            <rect x="-12" y="7.5" width="24" height="2" rx="1" fill="#ffd2be" />
+            <g fill="#ff9e82">
+              <polygon points="0,-13 2,-6.5 -2,-6.5" />
+              <polygon points="-9,-10 -4.5,-4.5 -7.5,-3" />
+              <polygon points="9,-10 4.5,-4.5 7.5,-3" />
+              <polygon points="-16,-2 -10.5,1 -11.5,3.8" />
+              <polygon points="16,-2 10.5,1 11.5,3.8" />
+            </g>
+          </g>
+
+          <!-- 4. ด้านล่าง (24:00 เที่ยงคืน - พระจันทร์เสี้ยวสีฟ้าขาวและดาว 2 ดวง) -->
+          <g id="medallion-night" class="time-medallion" transform="translate(260, 458)">
+            <circle cx="0" cy="0" r="31" fill="#182038" stroke="url(#goldLineGrad)" stroke-width="2.6" />
+            <circle cx="0" cy="0" r="27" fill="#212d4f" stroke="url(#goldLineGrad)" stroke-width="0.9" opacity="0.65" />
+            <!-- พระจันทร์เสี้ยว -->
+            <path d="M 2 -13 A 13.5 13.5 0 1 1 -11 10 A 10.5 10.5 0 1 0 2 -13 Z" fill="#9be8ff" filter="url(#softGoldGlow)" />
+            <!-- ดาว 4 แฉก 2 ดวงข้างพระจันทร์ -->
+            <path d="M -7 -9 L -5 -4 L 0 -2 L -5 0 L -7 5 L -9 0 L -14 -2 L -9 -4 Z" fill="#e6f9ff" transform="scale(0.65) translate(-3, -6)" />
+            <path d="M -7 -9 L -5 -4 L 0 -2 L -5 0 L -7 5 L -9 0 L -14 -2 L -9 -4 Z" fill="#9be8ff" transform="scale(0.42) translate(-22, 12)" />
+          </g>
+
+          <!-- ==================== ชั้นที่ 6: เข็มนาฬิกาลายฉลุ Genshin Impact (ถอดแบบจากภาพที่ 1, 3, 4) ==================== -->
+          <!-- เข็มนาที/เข็มรอง (เรียวแหลมสีทองปลายเพชร) -->
+          <g id="clock-minute-hand" class="clock-hand minute-hand" transform="rotate(60 260 260)">
+            <line x1="260" y1="292" x2="260" y2="146" stroke="url(#goldLineGrad)" stroke-width="2.4" />
+            <polygon points="260,126 266,144 260,139 254,144" fill="#fff4d4" stroke="#b58e47" stroke-width="0.8" />
+            <polygon points="260,144 264,152 260,160 256,152" fill="none" stroke="#fff4d4" stroke-width="1.3" />
+          </g>
+
+          <!-- เข็มหลักลายฉลุหัวลูกศร Genshin Impact (Main Ornate Filigree Arrow Hand) -->
+          <g id="clock-hour-hand" class="clock-hand hour-hand" transform="rotate(240 260 260)" filter="url(#handBrightGlow)">
+            <!-- หางเข็มฝั่งตรงข้าม (Counter-tail พร้อมปลายเพชรโปร่งตามภาพที่ 4) -->
+            <path d="M 260 282 L 260 326" stroke="url(#goldLineGrad)" stroke-width="2.5" />
+            <polygon points="260,326 266,338 260,352 254,338" fill="none" stroke="url(#goldLineGrad)" stroke-width="2" />
+            <circle cx="260" cy="304" r="3.5" fill="#182039" stroke="url(#goldLineGrad)" stroke-width="1.6" />
+
+            <!-- ก้านเข็มลายถัก (Intertwined Filigree Shaft) -->
+            <path d="M 255 240 L 257 202 L 260 194 L 263 202 L 265 240 Z" fill="url(#handIvoryGrad)" />
+            <polygon points="260,206 267,220 260,234 253,220" fill="#182240" stroke="url(#handIvoryGrad)" stroke-width="2.2" />
+
+            <!-- ปีกโค้งสองข้างของก้านเข็ม -->
+            <path d="M 260 198 C 246 205, 246 224, 256 234" fill="none" stroke="url(#handIvoryGrad)" stroke-width="2.4" stroke-linecap="round" />
+            <path d="M 260 198 C 274 205, 274 224, 264 234" fill="none" stroke="url(#handIvoryGrad)" stroke-width="2.4" stroke-linecap="round" />
+
+            <!-- หัวลูกศรฉลุสามเหลี่ยมปลายแหลม (Openwork Lattice Spearhead ตามภาพที่ 1 และ 3) -->
+            <path d="M 260 134 L 280 196 L 268 190 L 260 202 L 252 190 L 240 196 Z" fill="url(#handIvoryGrad)" />
+            <!-- ช่องฉลุโปร่งด้านในหัวลูกศร -->
+            <polygon points="260,148 265,166 260,164 255,166" fill="#151e3a" />
+            <polygon points="258,170 258,184 249,187 254,170" fill="#151e3a" />
+            <polygon points="262,170 262,184 271,187 266,170" fill="#151e3a" />
+          </g>
+
+          <!-- เข็มวินาที (ซ่อนแบบบางเบาเพื่อความสมูท) -->
+          <g id="clock-second-hand" class="clock-hand second-hand" transform="rotate(180 260 260)" opacity="0.45">
+            <line x1="260" y1="280" x2="260" y2="138" stroke="#fff3d1" stroke-width="1" />
+          </g>
+
+          <!-- แกนวงแหวนซ้อนตรงกลางเข็มนาฬิกา (Concentric White-Gold Hub ตามภาพที่ 1-4) -->
+          <g class="clock-center-hub" filter="url(#handBrightGlow)">
+            <circle cx="260" cy="260" r="21" fill="#171f38" stroke="url(#handIvoryGrad)" stroke-width="4.2" />
+            <circle cx="260" cy="260" r="12" fill="#171f38" stroke="url(#handIvoryGrad)" stroke-width="3" />
+            <circle cx="260" cy="260" r="4.5" fill="#ffffff" />
+          </g>
+        </svg>
+
+        <!-- ป้ายข้อความชวนให้กดที่นาฬิกา -->
+        <div class="clock-tap-prompt">
+          <span class="css-diamond"></span>
+          <span id="clock-prompt-text">แตะที่เรือนนาฬิกาเพื่อหมุนเวลาเข้าสู่กระดานภารกิจ</span>
+          <span class="css-diamond"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== แถบส่วนหัวด้านบนสไตล์เมนู Genshin Impact Settings / Quest Menu ==================== -->
+  <header class="genshin-header">
+    <!-- ลายน้ำตราสัญลักษณ์จางๆ มุมซ้ายบนเหมือนหน้าเมนูในเกม -->
+    <svg class="header-watermark-crest" viewBox="0 0 120 120" aria-hidden="true">
+      <circle cx="48" cy="48" r="42" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.45" />
+      <polygon points="48,10 86,48 48,86 10,48" fill="none" stroke="currentColor" stroke-width="1.1" opacity="0.4" />
+      <path d="M48,18 C52,38 58,44 78,48 C58,52 52,58 48,78 C44,58 38,52 18,48 C38,44 44,38 48,18 Z" fill="currentColor" opacity="0.22" />
+    </svg>
+    <div class="header-bottom-filigree"><span class="leyline-shimmer"></span></div>
+
+    <div class="header-inner">
+      <!-- ส่วนที่ 1: เฟืองดาราศาสตร์ซ้อนคู่ + ชื่อเมนูสไตล์ Settings / Controls ในภาพ -->
+      <div class="header-left">
+        <div class="gi-settings-emblem" title="Adventurers' Guild Commission Menu">
+          <svg class="gi-gear-svg"><use href="#gi-header-gear"></use></svg>
+        </div>
+        <div class="header-titles">
+          <div class="sub-eyebrow">ADVENTURERS' GUILD</div>
+          <h1 class="main-title">กระดานภารกิจ <span class="breadcrumb-slash">/</span> <span class="gold-highlight">Teyvat</span></h1>
+        </div>
+      </div>
+
+      <div class="genshin-bar-sep"><span class="sep-diamond"></span></div>
+
+      <!-- ส่วนที่ 2: แถบเพลงสมมาตร (คลีนโปร่ง) + แคปซูลสลับพื้นหลังแยกอิสระไม่เบียดกัน -->
+      <div class="music-hud-cluster">
+        <div class="genshin-inline-player" aria-label="เครื่องบรรเลงบทเพลงแห่ง Teyvat">
+          <!-- แถวบน: ชื่อเพลง (ซ้าย) และ ชื่อเมือง (ขวา) -->
+          <div class="gip-labels-row">
+            <button type="button" id="btn-top-tracklist" class="gip-label-btn gip-song-name" title="คลิกเพื่อเลือกช่วงเวลาเพลง (44 บทเพลง) หรือปรับระดับเสียง">
+              <span class="gip-eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span id="now-playing-title">Twilight Serenity</span>
+            </button>
+            <div class="gip-center-spacer"></div>
+            <button type="button" id="btn-open-tracklist" class="gip-label-btn gip-nation-name" title="คลิกเพื่อเลือกเพลงตามเมือง">
+              <svg class="gi-icon gip-vision-icon"><use href="#gi-menu-diamond"></use></svg>
+              <span id="now-playing-nation">Mondstadt</span>
+            </button>
+          </div>
+
+          <!-- แถวกลาง: ◀ ━━━━ ( ▶ ) ━━━━ ▶ เส้นขีดสไลเดอร์และเพชรกลวงสไตล์ Settings ในเกม -->
+          <div class="gip-axis-row">
+            <button type="button" id="btn-prev-track" class="gip-arrow-btn left" title="บทเพลงก่อนหน้า" aria-label="บทเพลงก่อนหน้า">
+              <svg viewBox="0 0 18 16" class="gip-arrow-svg">
+                <path d="M13.5,2 L3,8 L13.5,14 L10.6,8 Z" fill="currentColor" />
+              </svg>
+            </button>
+
+            <div class="gip-track-line" id="music-progress-wrap" title="คลิกเพื่อเลื่อนตำแหน่งเวลาเพลง">
+              <div class="gip-track-fill" id="music-progress-fill">
+                <span class="gip-diamond-thumb"><span class="gip-diamond-inner"></span></span>
+              </div>
+            </div>
+
+            <button type="button" id="btn-music-toggle" class="gip-center-play-btn" title="เปิดหรือปิดเสียงเพลง" aria-label="เปิดหรือปิดเสียงเพลง">
+              <span class="gip-play-ripple"></span>
+              <svg id="gp-icon-play" viewBox="0 0 24 24" class="gip-play-svg">
+                <polygon points="9.5,6.4 19,12 9.5,17.6" fill="currentColor" />
+              </svg>
+              <svg id="gp-icon-pause" viewBox="0 0 24 24" class="gip-play-svg hidden">
+                <rect x="7.4" y="6.4" width="3.2" height="11.2" rx="0.9" fill="currentColor" />
+                <rect x="13.4" y="6.4" width="3.2" height="11.2" rx="0.9" fill="currentColor" />
+              </svg>
+            </button>
+
+            <button type="button" id="btn-next-track" class="gip-arrow-btn right" title="บทเพลงถัดไป" aria-label="บทเพลงถัดไป">
+              <svg viewBox="0 0 18 16" class="gip-arrow-svg">
+                <path d="M4.5,2 L15,8 L4.5,14 L7.4,8 Z" fill="currentColor" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- แถวล่าง: เวลาเพลงซ้าย-ขวา โล่งสะอาดตา ไม่เบียดกับปุ่มพื้นหลัง -->
+          <div class="gip-times-row">
+            <span id="now-playing-elapsed" class="gip-time-num">0:00</span>
+            <span id="now-playing-remaining" class="gip-time-num">1:42</span>
+          </div>
+        </div>
+
+        <!-- ปุ่มเปิด/ปิดพื้นหลัง แยกเป็นแถบแคปซูลสไตล์ Settings [ พื้นหลัง | เปิด ] อ่านง่ายไม่เบียดกัน -->
+        <button type="button" id="btn-music-bg-toggle" class="gi-settings-toggle-pill active" title="คลิกเพื่อเปิดหรือปิดภาพพื้นหลังประจำเมือง">
+          <span class="gst-label">พื้นหลัง</span>
+          <span class="gst-star-sep" aria-hidden="true">
+            <svg viewBox="0 0 14 14"><path d="M7 0 C7.9 5, 9 6.1, 14 7 C9 7.9, 7.9 9, 7 14 C6.1 9, 5 7.9, 0 7 C5 6.1, 6.1 5, 7 0 Z" fill="currentColor"/></svg>
+          </span>
+          <span id="music-bg-toggle-text" class="gst-state">เปิด</span>
+        </button>
+      </div>
+
+      <div class="genshin-bar-sep"><span class="sep-diamond"></span></div>
+
+      <!-- ส่วนที่ 3: แท็บกรองประเภทภารกิจโทนครีมหินอ่อน Genshin Settings (3 ปุ่ม) -->
+      <div class="filter-pills" role="group" aria-label="กรองประเภทงาน">
+        <button class="filter-pill active" data-filter="all">
+          <svg class="gi-icon gi-xs pill-diamond-icon"><use href="#gi-menu-diamond"></use></svg>
+          <span>ทั้งหมด</span>
+        </button>
+        <button class="filter-pill" data-filter="solo">
+          <svg class="gi-icon gi-xs"><use href="#gi-solo"></use></svg>
+          <span>งานเดี่ยว</span>
+        </button>
+        <button class="filter-pill" data-filter="group">
+          <svg class="gi-icon gi-xs"><use href="#gi-coop"></use></svg>
+          <span>งานกลุ่ม</span>
+        </button>
+      </div>
+
+      <div class="genshin-bar-sep"><span class="sep-diamond"></span></div>
+
+      <!-- ส่วนที่ 4: แท็บสลับโหมดสีหน้าจอ (3 ปุ่ม) -->
+      <div class="theme-mode-pills" role="group" aria-label="โหมดสีหน้าเว็บ">
+        <button type="button" class="theme-pill active" data-theme-mode="auto" title="กลางวันโหมดสว่าง / กลางคืนโหมดมืด">
+          <svg class="gi-icon gi-xs"><use href="#gi-paimon-clock"></use></svg>
+          <span>อัตโนมัติ</span>
+        </button>
+        <button type="button" class="theme-pill" data-theme-mode="light">
+          <svg class="gi-icon gi-xs"><use href="#gi-sun"></use></svg>
+          <span>โหมดสว่าง</span>
+        </button>
+        <button type="button" class="theme-pill" data-theme-mode="dark">
+          <svg class="gi-icon gi-xs"><use href="#gi-moon"></use></svg>
+          <span>โหมดมืด</span>
+        </button>
+      </div>
+
+      <div class="genshin-bar-sep"><span class="sep-diamond"></span></div>
+
+      <!-- ส่วนที่ 5: ปุ่มเครื่องมือสไตล์ Genshin Menu Bar -->
+      <div class="header-action-group">
+        <button id="btn-classroom-sync" class="genshin-btn btn-hud btn-compact" title="เชื่อมต่อ Google Classroom หลายบัญชีเพื่อซิงค์งานใกล้ครบกำหนดอัตโนมัติ">
+          <span class="hud-icon-badge"><svg class="gi-icon"><use href="#gi-classroom"></use></svg></span>
+          <span class="btn-text">Classroom</span>
+          <span id="classroom-status-dot" class="sync-dot offline" title="ยังไม่ได้เชื่อมต่อ Google Classroom"></span>
+        </button>
+
+        <button id="btn-overview-calendar" class="genshin-btn btn-hud btn-compact" title="เปิดปฏิทินตารางกำหนดส่งงานและตารางเรียน">
+          <span class="hud-icon-badge"><svg class="gi-icon"><use href="#gi-chronicle"></use></svg></span>
+          <span class="btn-text">ปฏิทินงาน</span>
+        </button>
+
+        <button id="btn-screensaver" class="genshin-btn btn-hud btn-compact" title="เข้าสู่โหมดพักหน้าจอนาฬิกาดาราศาสตร์แห่ง Teyvat">
+          <span class="hud-icon-badge"><svg class="gi-icon"><use href="#gi-paimon-clock"></use></svg></span>
+          <span class="btn-text">พักหน้าจอ</span>
+        </button>
+
+        <button id="btn-mobile-link" class="genshin-btn btn-hud btn-compact" title="เปิดเสาวาร์ปเชื่อมต่อโทรศัพท์มือถือ (ไม่ต้องใช้เน็ตเดียวกัน)">
+          <span class="hud-icon-badge"><svg class="gi-icon"><use href="#gi-waypoint"></use></svg></span>
+          <span class="btn-text">QR มือถือ</span>
+          <span id="sync-dot" class="sync-dot online" title="ซิงค์ข้อมูลเรียลไทม์"></span>
+        </button>
+
+        <button id="btn-add-task" class="genshin-btn btn-genshin-cta btn-compact">
+          <span class="gi-cta-ring-badge">
+            <svg class="gi-icon"><use href="#gi-confirm-ring"></use></svg>
+          </span>
+          <span>เพิ่มงาน</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== กระดานภารกิจ 3 หมวดสไตล์หน้าต่าง Quest Menu ในเกม Genshin Impact ==================== -->
+  <main class="board-container">
+    <!-- ช่องที่ 1: ยังไม่ทำ (World & Daily Quests) -->
+    <section class="board-column col-todo" data-status="todo">
+      <div class="gi-panel-inner-border"></div>
+      <svg class="gi-panel-corner tl"><use href="#gi-corner-ornament"></use></svg>
+      <svg class="gi-panel-corner tr"><use href="#gi-corner-ornament"></use></svg>
+      <svg class="gi-panel-corner bl"><use href="#gi-corner-ornament"></use></svg>
+      <svg class="gi-panel-corner br"><use href="#gi-corner-ornament"></use></svg>
+
+      <div class="column-header">
+        <div class="col-title-wrap">
+          <span class="element-badge badge-todo">
+            <svg class="gi-col-emblem"><use href="#gi-quest-world"></use></svg>
+          </span>
+          <div>
+            <div class="col-eyebrow">PENDING COMMISSIONS</div>
+            <h2 class="col-title">ยังไม่ทำ</h2>
+            <p class="col-subtitle">ภารกิจที่รอดำเนินการ • เรียงตามวันส่งใกล้สุด</p>
+          </div>
+        </div>
+        <div class="col-header-right">
+          <span class="task-count" id="count-todo">0</span>
+          <button class="col-quick-add" data-add-status="todo" title="เพิ่มภารกิจในหมวดยังไม่ทำ" aria-label="เพิ่มภารกิจในหมวดยังไม่ทำ">
+            <svg viewBox="0 0 16 16" class="gi-plus-svg"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="col-filigree-sep">
+        <svg class="gi-col-crest"><use href="#gi-divider-crest"></use></svg>
+      </div>
+
+      <div class="task-list" id="list-todo" data-status="todo"></div>
+    </section>
+
+    <!-- ช่องที่ 2: กำลังทำ (Navigating Quest) -->
+    <section class="board-column col-progress" data-status="in_progress">
+      <div class="gi-panel-inner-border"></div>
+      <svg class="gi-panel-corner tl"><use href="#gi-corner-ornament"></use></svg>
+      <svg class="gi-panel-corner tr"><use href="#gi-corner-ornament"></use></svg>
+      <svg class="gi-panel-corner bl"><use href="#gi-corner-ornament"></use></svg>
+      <svg class="gi-panel-corner br"><use href="#gi-corner-ornament"></use></svg>
+
+      <div class="column-header">
+        <div class="col-title-wrap">
+          <span class="element-badge badge-progress">
+            <svg class="gi-col-emblem"><use href="#gi-quest-navigate"></use></svg>
+          </span>
+          <div>
+            <div class="col-eyebrow">IN NAVIGATION</div>
+            <h2 class="col-title">กำลังทำ</h2>
+            <p class="col-subtitle">ภารกิจที่กำลังลุยอยู่ • เรียงตามวันส่งใกล้สุด</p>
+          </div>
+        </div>
+        <div class="col-header-right">
+          <span class="task-count" id="count-in_progress">0</span>
+          <button class="col-quick-add" data-add-status="in_progress" title="เพิ่มภารกิจในหมวดกำลังทำ" aria-label="เพิ่มภารกิจในหมวดกำลังทำ">
+            <svg viewBox="0 0 16 16" class="gi-plus-svg"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="col-filigree-sep">
+        <svg class="gi-col-crest"><use href="#gi-divider-crest"></use></svg>
+      </div>
+
+      <div class="task-list" id="list-in_progress" data-status="in_progress"></div>
+    </section>
+
+    <!-- ช่องที่ 3: ทำเสร็จแล้ว (Commission Completed) -->
+    <section class="board-column col-done" data-status="done">
+      <div class="gi-panel-inner-border"></div>
+      <svg class="gi-panel-corner tl"><use href="#gi-corner-ornament"></use></svg>
+      <svg class="gi-panel-corner tr"><use href="#gi-corner-ornament"></use></svg>
+      <svg class="gi-panel-corner bl"><use href="#gi-corner-ornament"></use></svg>
+      <svg class="gi-panel-corner br"><use href="#gi-corner-ornament"></use></svg>
+
+      <div class="column-header">
+        <div class="col-title-wrap">
+          <span class="element-badge badge-done">
+            <svg class="gi-col-emblem"><use href="#gi-quest-complete"></use></svg>
+          </span>
+          <div>
+            <div class="col-eyebrow">QUEST COMPLETED</div>
+            <h2 class="col-title">ทำเสร็จแล้ว</h2>
+            <p class="col-subtitle">ภารกิจสำเร็จ • หายไปอัตโนมัติใน 3 วัน</p>
+          </div>
+        </div>
+        <div class="col-header-right">
+          <span class="task-count" id="count-done">0</span>
+          <button class="col-quick-add" data-add-status="done" title="เพิ่มภารกิจในหมวดทำเสร็จแล้ว" aria-label="เพิ่มภารกิจในหมวดทำเสร็จแล้ว">
+            <svg viewBox="0 0 16 16" class="gi-plus-svg"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="col-filigree-sep">
+        <svg class="gi-col-crest"><use href="#gi-divider-crest"></use></svg>
+      </div>
+
+      <div class="task-list" id="list-done" data-status="done"></div>
+    </section>
+  </main>
+
+  <!-- ==================== Modal ปฏิทินตารางกำหนดส่งงานทั้งหมด (Overview Schedule Calendar) ==================== -->
+  <div id="overview-calendar-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="overview-cal-title">
+    <div class="genshin-modal overview-cal-modal-box">
+      <div class="gi-panel-inner-border"></div>
+      <svg class="gi-panel-corner tl"><use href="#gi-corner-ornament"></use></svg>
+      <svg class="gi-panel-corner tr"><use href="#gi-corner-ornament"></use></svg>
+      <svg class="gi-panel-corner bl"><use href="#gi-corner-ornament"></use></svg>
+      <svg class="gi-panel-corner br"><use href="#gi-corner-ornament"></use></svg>
+
+      <div class="modal-header">
+        <div class="modal-eyebrow">ADVENTURERS' GUILD SCHEDULE CHRONICLE</div>
+        <h3 id="overview-cal-title" class="modal-heading">ปฏิทินตารางกำหนดส่งภารกิจ</h3>
+        <svg class="gi-modal-crest"><use href="#gi-divider-crest"></use></svg>
+        <button id="btn-close-overview-cal" class="modal-close-btn" aria-label="ปิดหน้าต่าง" title="ปิดหน้าต่าง">
+          <svg class="gi-close-svg"><use href="#gi-close-medallion"></use></svg>
+        </button>
+      </div>
+
+      <div class="overview-cal-legend">
+        <div class="legend-item">
+          <span class="legend-box legend-has-task"></span>
+          <span>วันที่มีกำหนดส่งงาน (นำเมาส์ชี้หรือกดค้างที่วันใดก็ได้เพื่อดูงานที่ต้องส่งและตารางเรียนของวันนั้น)</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-box legend-today"></span>
+          <span>วันนี้</span>
+        </div>
+      </div>
+
+      <div class="overview-cal-nav-bar">
+        <button type="button" id="ov-cal-prev" class="genshin-btn btn-secondary music-nav-btn">เดือนก่อนหน้า</button>
+        <div class="ov-cal-center-title">
+          <h4 id="ov-cal-month-label" class="ov-month-heading">พฤศจิกายน 2026</h4>
+          <button type="button" id="ov-cal-today-btn" class="mini-copy-btn">กลับไปเดือนปัจจุบัน</button>
+        </div>
+        <button type="button" id="ov-cal-next" class="genshin-btn btn-secondary music-nav-btn">เดือนถัดไป</button>
+      </div>
+
+      <div class="overview-cal-weekdays">
+        <span>อาทิตย์</span>
+        <span>จันทร์</span>
+        <span>อังคาร</span>
+        <span>พุธ</span>
+        <span>พฤหัสบดี</span>
+        <span>ศุกร์</span>
+        <span>เสาร์</span>
+      </div>
+
+      <div id="overview-cal-grid" class="overview-cal-grid"></div>
+
+      <!-- แผงแสดงรายละเอียดงานและตารางเรียนด้านล่างตาราง (แสดงเมื่อเอาเมาส์ชี้หรือกดค้างที่วันในตาราง) -->
+      <div id="ov-cal-selected-detail" class="ov-cal-selected-detail">
+        <svg class="gi-icon gi-sm"><use href="#gi-primogem"></use></svg>
+        <span>นำเมาส์ชี้หรือกดค้างที่ช่องวันที่ใดก็ได้ เพื่อดูงานที่จะต้องส่งและรายวิชาที่เรียนในวันนั้น</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tooltip ลอยแสดงรายการงานเมื่อเอาเมาส์ชี้ค้างที่ช่องวันที่ในปฏิทิน -->
+  <div id="calendar-hover-tooltip" class="calendar-hover-tooltip hidden"></div>
+
+  <!-- ==================== Modal เลือกช่วงเวลาของเพลง (44 บทเพลง Radiant Spincrystal OST) ==================== -->
+  <div id="tracklist-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tracklist-modal-title">
+    <div class="genshin-modal tracklist-modal-box">
+      <div class="gi-panel-inner-border"></div>
+      <svg class="gi-panel-corner tl"><use href="#gi-corner-ornament"></use></svg>
+      <svg class="gi-panel-corner tr"><use href="#gi-corner-ornament"></use></svg>
+      <svg class="gi-panel-corner bl"><use href="#gi-corner-ornament"></use></svg>
+      <svg class="gi-panel-corner br"><use href="#gi-corner-ornament"></use></svg>
+
+      <div class="modal-header">
+        <div class="modal-eyebrow">RADIANT SPINCRYSTAL • AN EVENING IN TEYVAT</div>
+        <h3 id="tracklist-modal-title" class="modal-heading">เลือกช่วงเวลาและบทเพลงประจำเมือง</h3>
+        <svg class="gi-modal-crest"><use href="#gi-divider-crest"></use></svg>
+        <button id="btn-close-tracklist" class="modal-close-btn" aria-label="ปิดหน้าต่าง" title="ปิดหน้าต่าง">
+          <svg class="gi-close-svg"><use href="#gi-close-medallion"></use></svg>
+        </button>
+      </div>
+
+      <!-- แถบสถานะและปุ่มเปิด/ปิดในหน้าเลือกเพลง -->
+      <div class="tracklist-active-bar">
+        <div class="tracklist-current-info">
+          <svg class="gi-icon gi-sm"><use href="#gi-spincrystal"></use></svg>
+          <span class="tracklist-current-label">กำลังบรรเลง:</span>
+          <strong id="modal-now-playing-title">[Mondstadt] Mondstadt City | Twilight Serenity</strong>
+        </div>
+        <div class="tracklist-action-btns">
+          <div class="volume-control-wrap" title="ระดับเสียงเพลง">
+            <span class="volume-label">ระดับเสียง</span>
+            <input type="range" id="music-volume-slider" class="genshin-range" min="0" max="1" step="0.01" value="0.7" />
+          </div>
+          <button type="button" id="btn-modal-bg-toggle" class="genshin-btn btn-secondary music-bg-toggle-btn active">
+            <svg class="gi-icon gi-xs"><use href="#gi-vision-frame"></use></svg>
+            <span id="modal-bg-toggle-text">พื้นหลังเมือง: เปิด</span>
+          </button>
+          <button type="button" id="btn-modal-random-track" class="genshin-btn btn-secondary">
+            <svg class="gi-icon gi-xs"><use href="#gi-primogem"></use></svg>
+            <span>สุ่มเพลง</span>
+          </button>
+          <button type="button" id="btn-modal-music-toggle" class="genshin-btn btn-genshin-cta">
+            <span class="gi-cta-ring-badge">
+              <svg class="gi-icon"><use href="#gi-confirm-ring"></use></svg>
+            </span>
+            <span id="modal-music-toggle-text">เปิดเสียงเพลง</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- ปุ่มกรองตามเมือง (Nation Filters) -->
+      <div class="nation-filter-bar" id="nation-filter-bar">
+        <button type="button" class="nation-pill active" data-nation="all">ทุกเมือง (44)</button>
+        <button type="button" class="nation-pill" data-nation="Mondstadt">Mondstadt</button>
+        <button type="button" class="nation-pill" data-nation="Liyue">Liyue</button>
+        <button type="button" class="nation-pill" data-nation="Inazuma">Inazuma</button>
+        <button type="button" class="nation-pill" data-nation="Sumeru">Sumeru</button>
+        <button type="button" class="nation-pill" data-nation="Fontaine">Fontaine</button>
+        <button type="button" class="nation-pill" data-nation="Natlan">Natlan</button>
+        <button type="button" class="nation-pill" data-nation="Nod-Krai">Nod-Krai</button>
+        <button type="button" class="nation-pill" data-nation="Chenyu Vale">Chenyu Vale</button>
+      </div>
+
+      <!-- รายการปุ่มเลือกช่วงเวลาเพลงทั้งหมด 44 เพลง -->
+      <div id="tracks-grid-container" class="tracks-grid-container"></div>
+    </div>
+  </div>
+
+  <!-- ==================== Modal เพิ่ม / แก้ไขงาน ==================== -->
+  <div id="task-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="genshin-modal">
+      <div class="gi-panel-inner-border"></div>
+      <svg class="gi-panel-corner tl"><use href="#gi-corner-ornament"></use></svg>
+      <svg class="gi-panel-corner tr"><use href="#gi-corner-ornament"></use></svg>
+      <svg class="gi-panel-corner bl"><use href="#gi-corner-ornament"></use></svg>
+      <svg class="gi-panel-corner br"><use href="#gi-corner-ornament"></use></svg>
+
+      <div class="modal-header">
+        <div class="modal-eyebrow">ADVENTURERS' GUILD • COMMISSION DETAILS</div>
+        <h3 id="modal-title" class="modal-heading">เพิ่มภารกิจใหม่</h3>
+        <svg class="gi-modal-crest"><use href="#gi-divider-crest"></use></svg>
+        <button id="btn-close-modal" class="modal-close-btn" aria-label="ปิดหน้าต่าง" title="ปิดหน้าต่าง">
+          <svg class="gi-close-svg"><use href="#gi-close-medallion"></use></svg>
+        </button>
+      </div>
+
+      <form id="task-form" class="genshin-form">
+        <input type="hidden" id="task-id" />
+
+        <!-- เลือกรายวิชา (รหัสวิชาพร้อมชื่อในช่องเดียว) -->
+        <div class="form-group">
+          <label for="task-course" class="form-label">
+            <svg class="gi-icon gi-xs"><use href="#gi-akasha"></use></svg>
+            <span>รายวิชา (รหัสวิชาและชื่อวิชา)</span>
+          </label>
+          <select id="task-course" class="genshin-select">
+            <option value="">ไม่ระบุรายวิชา (งานทั่วไป)</option>
+            <option value="COE67-243 การเรียนรู้ของเครื่อง 2">COE67-243 การเรียนรู้ของเครื่อง 2</option>
+            <option value="COE67-302 สัญญาณและระบบเบื้องต้น">COE67-302 สัญญาณและระบบเบื้องต้น</option>
+            <option value="COE67-303 กฎหมายและจริยธรรมด้านเทคโนโลยีสารสนเทศ">COE67-303 กฎหมายและจริยธรรมด้านเทคโนโลยีสารสนเทศ</option>
+            <option value="COE67-332 การพัฒนาโปรแกรมสำหรับอุปกรณ์ไร้สาย">COE67-332 การพัฒนาโปรแกรมสำหรับอุปกรณ์ไร้สาย</option>
+            <option value="COE67-333 การทดสอบซอฟต์แวร์">COE67-333 การทดสอบซอฟต์แวร์</option>
+            <option value="COE67-342 การประมวลผลภาษาธรรมชาติ">COE67-342 การประมวลผลภาษาธรรมชาติ</option>
+            <option value="COE67-376 หัวข้อพิเศษด้านวิศวกรรมคอมพิวเตอร์และปัญญาประดิษฐ์">COE67-376 หัวข้อพิเศษด้านวิศวกรรมคอมพิวเตอร์และปัญญาประดิษฐ์</option>
+            <option value="COE67-391 เตรียมสหกิจศึกษา">COE67-391 เตรียมสหกิจศึกษา</option>
+            <option value="GEN67-161 นวัตกรรมและผู้ประกอบการ">GEN67-161 นวัตกรรมและผู้ประกอบการ</option>
+          </select>
+        </div>
+
+        <!-- หัวข้องาน -->
+        <div class="form-group">
+          <label for="task-title" class="form-label">
+            <svg class="gi-icon gi-xs"><use href="#gi-commission"></use></svg>
+            <span>หัวข้อภารกิจ <span class="req">*</span></span>
+          </label>
+          <input
+            type="text"
+            id="task-title"
+            class="genshin-input"
+            placeholder="เช่น ทำสไลด์พรีเซนต์โปรเจกต์ / ส่งรายงานวิชา..."
+            required
+            maxlength="140"
+          />
+        </div>
+
+        <!-- รายละเอียดงาน -->
+        <div class="form-group">
+          <label for="task-desc" class="form-label">รายละเอียดภารกิจ</label>
+          <textarea
+            id="task-desc"
+            class="genshin-textarea"
+            rows="3"
+            placeholder="บันทึกรายละเอียดสิ่งที่ต้องทำ ลิงก์เอกสาร หรือหมายเหตุ..."
+          ></textarea>
+        </div>
+
+        <!-- วันที่ส่ง (ปฏิทินกดเลือกวันได้) -->
+        <div class="form-group">
+          <div class="label-row">
+            <label class="form-label">
+              <svg class="gi-icon gi-xs"><use href="#gi-chronicle"></use></svg>
+              <span>วันที่กำหนดส่ง <span class="req">*</span></span>
+            </label>
+            <div class="quick-date-btns">
+              <button type="button" class="quick-date-btn" data-offset-days="0">วันนี้</button>
+              <button type="button" class="quick-date-btn" data-offset-days="1">พรุ่งนี้</button>
+              <button type="button" class="quick-date-btn" data-offset-days="3">+3 วัน</button>
+              <button type="button" class="quick-date-btn" data-offset-days="7">+7 วัน</button>
+            </div>
+          </div>
+
+          <input type="hidden" id="task-due" required />
+
+          <div class="genshin-calendar-box">
+            <div class="selected-date-display">
+              <svg class="gi-icon gi-sm"><use href="#gi-primogem"></use></svg>
+              <span id="selected-date-label" class="selected-date-text">กำลังโหลดวันที่...</span>
+            </div>
+
+            <div class="calendar-header">
+              <button type="button" id="cal-prev-month" class="cal-nav-btn" title="เดือนก่อนหน้า">ก่อนหน้า</button>
+              <div id="cal-month-year" class="cal-month-title">พฤศจิกายน 2026</div>
+              <button type="button" id="cal-next-month" class="cal-nav-btn" title="เดือนถัดไป">ถัดไป</button>
+            </div>
+
+            <div class="calendar-weekdays">
+              <span>อา.</span>
+              <span>จ.</span>
+              <span>อ.</span>
+              <span>พ.</span>
+              <span>พฤ.</span>
+              <span>ศ.</span>
+              <span>ส.</span>
+            </div>
+
+            <div id="calendar-days-grid" class="calendar-days-grid"></div>
+
+            <div class="calendar-time-row">
+              <span class="time-row-label">เวลาที่ต้องส่ง:</span>
+              <div class="time-preset-chips">
+                <button type="button" class="time-chip" data-time="09:00">09:00</button>
+                <button type="button" class="time-chip" data-time="12:00">12:00</button>
+                <button type="button" class="time-chip" data-time="18:00">18:00</button>
+                <button type="button" class="time-chip active" data-time="23:59">23:59</button>
+              </div>
+              <input type="time" id="cal-time-input" class="cal-time-input" value="23:59" />
+            </div>
+          </div>
+        </div>
+
+        <!-- งานเดี่ยว หรือ งานกลุ่ม -->
+        <div class="form-group">
+          <label class="form-label">รูปแบบภารกิจ (Solo / Co-op Mode) <span class="req">*</span></label>
+          <div class="work-type-selector">
+            <label class="type-card">
+              <input type="radio" name="workType" value="solo" checked />
+              <div class="type-card-inner">
+                <span class="type-emblem solo-emblem">
+                  <svg class="gi-icon gi-md"><use href="#gi-solo"></use></svg>
+                </span>
+                <div class="type-info">
+                  <span class="type-name">งานเดี่ยว</span>
+                  <span class="type-desc">Solo Quest • รับผิดชอบคนเดียว</span>
+                </div>
+              </div>
+            </label>
+
+            <label class="type-card">
+              <input type="radio" name="workType" value="group" />
+              <div class="type-card-inner">
+                <span class="type-emblem coop-emblem">
+                  <svg class="gi-icon gi-md"><use href="#gi-coop"></use></svg>
+                </span>
+                <div class="type-info">
+                  <span class="type-name">งานกลุ่ม</span>
+                  <span class="type-desc">Co-op Mode • ทำร่วมกับปาร์ตี้</span>
+                </div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- ช่องสถานะ -->
+        <div class="form-group">
+          <label for="task-status" class="form-label">หมวดสถานะภารกิจ</label>
+          <select id="task-status" class="genshin-select">
+            <option value="todo">ยังไม่ทำ (รอดำเนินการ)</option>
+            <option value="in_progress">กำลังทำ (กำลังนำทางภารกิจ)</option>
+            <option value="done">ทำเสร็จแล้ว (หายไปอัตโนมัติใน 3 วัน)</option>
+          </select>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="btn-cancel-modal" class="genshin-btn btn-ghost">ยกเลิก</button>
+          <button type="submit" id="btn-save-task" class="genshin-btn btn-genshin-cta">
+            <span class="gi-cta-ring-badge">
+              <svg class="gi-icon"><use href="#gi-confirm-ring"></use></svg>
+            </span>
+            <span id="btn-save-label">บันทึกภารกิจ</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== Modal เสาวาร์ปลิงก์มือถือ & QR Code ==================== -->
+  <div id="link-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="link-modal-title">
+    <div class="genshin-modal link-modal-box">
+      <div class="gi-panel-inner-border"></div>
+      <svg class="gi-panel-corner tl"><use href="#gi-corner-ornament"></use></svg>
+      <svg class="gi-panel-corner tr"><use href="#gi-corner-ornament"></use></svg>
+      <svg class="gi-panel-corner bl"><use href="#gi-corner-ornament"></use></svg>
+      <svg class="gi-panel-corner br"><use href="#gi-corner-ornament"></use></svg>
+
+      <div class="modal-header">
+        <div class="modal-eyebrow">TELEPORT WAYPOINT • REMOTE ACCESS</div>
+        <h3 id="link-modal-title" class="modal-heading">เสาวาร์ปเชื่อมต่อโทรศัพท์มือถือ</h3>
+        <svg class="gi-modal-crest"><use href="#gi-divider-crest"></use></svg>
+        <button id="btn-close-link-modal" class="modal-close-btn" aria-label="ปิดหน้าต่าง" title="ปิดหน้าต่าง">
+          <svg class="gi-close-svg"><use href="#gi-close-medallion"></use></svg>
+        </button>
+      </div>
+
+      <div class="link-modal-content">
+        <p class="link-intro">
+          สแกน QR Code หรือเปิดลิงก์ด้านล่างบนโทรศัพท์มือถือ เพื่อ<strong>ดูงาน เพิ่มงาน หรือย้ายช่องงาน</strong>แบบเรียลไทม์
+          <strong>โดยไม่จำเป็นต้องใช้ Wi-Fi หรือเน็ตเดียวกับคอมพิวเตอร์</strong> (ใช้ 4G / 5G จากนอกบ้านได้เลย)
+        </p>
+
+        <div class="qr-wrapper">
+          <img id="qr-image" alt="QR Code สำหรับเปิดบนมือถือ" class="qr-image" />
+          <div id="qr-loading" class="qr-loading">กำลังสร้างเสาวาร์ปเชื่อมต่อเครือข่าย...</div>
+        </div>
+
+        <div class="url-box-group">
+          <label class="form-label">
+            <svg class="gi-icon gi-xs"><use href="#gi-waypoint"></use></svg>
+            <span>ลิงก์ออนไลน์ระยะไกล (เปิดได้ทุกเครือข่าย 4G/5G/Wi-Fi):</span>
+          </label>
+          <div class="url-copy-row">
+            <input type="text" id="public-url-input" class="genshin-input url-readonly" readonly value="กำลังเชื่อมต่อ..." />
+            <button type="button" id="btn-copy-public-url" class="genshin-btn btn-genshin-cta">
+              <span class="gi-cta-ring-badge"><svg class="gi-icon"><use href="#gi-confirm-ring"></use></svg></span>
+              <span>คัดลอก</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="url-box-group lan-group">
+          <label class="form-label">ลิงก์สำรองในวง LAN / Wi-Fi เดียวกัน:</label>
+          <div class="url-copy-row">
+            <input type="text" id="lan-url-input" class="genshin-input url-readonly" readonly value="http://localhost:3077" />
+            <button type="button" id="btn-copy-lan-url" class="genshin-btn btn-secondary">คัดลอก</button>
+          </div>
+        </div>
+
+        <div class="waypoint-note">
+          <svg class="gi-icon gi-sm"><use href="#gi-primogem"></use></svg>
+          <span>เมื่อเพิ่มหรือย้ายงานจากในโทรศัพท์ ข้อมูลบนหน้าจอคอมพิวเตอร์และมือถือจะซิงค์อัปเดตตรงกันทันที</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== Modal เชื่อมต่อ Google Classroom หลายบัญชี (Akasha Terminal) ==================== -->
+  <div id="classroom-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="classroom-modal-title">
+    <div class="genshin-modal classroom-modal-box">
+      <div class="gi-panel-inner-border"></div>
+      <svg class="gi-panel-corner tl"><use href="#gi-corner-ornament"></use></svg>
+      <svg class="gi-panel-corner tr"><use href="#gi-corner-ornament"></use></svg>
+      <svg class="gi-panel-corner bl"><use href="#gi-corner-ornament"></use></svg>
+      <svg class="gi-panel-corner br"><use href="#gi-corner-ornament"></use></svg>
+
+      <div class="modal-header">
+        <div class="modal-eyebrow">AKASHA TERMINAL • GOOGLE CLASSROOM SYNC</div>
+        <h3 id="classroom-modal-title" class="modal-heading">เชื่อมต่อ Google Classroom (รองรับหลายบัญชี)</h3>
+        <svg class="gi-modal-crest"><use href="#gi-divider-crest"></use></svg>
+        <button id="btn-close-classroom-modal" class="modal-close-btn" aria-label="ปิดหน้าต่าง" title="ปิดหน้าต่าง">
+          <svg class="gi-close-svg"><use href="#gi-close-medallion"></use></svg>
+        </button>
+      </div>
+
+      <!-- แถบสรุปสถานะและปุ่มซิงค์ทันที -->
+      <div class="cr-top-bar">
+        <div class="cr-summary-wrap">
+          <svg class="gi-icon gi-sm"><use href="#gi-classroom"></use></svg>
+          <span id="classroom-summary-text">ยังไม่ได้เชื่อมต่อบัญชี Google Classroom</span>
+        </div>
+        <button type="button" id="btn-classroom-sync-now" class="genshin-btn btn-genshin-cta">
+          <span class="gi-cta-ring-badge"><svg class="gi-icon"><use href="#gi-sync"></use></svg></span>
+          <span id="classroom-sync-btn-text">ซิงค์งานเดี๋ยวนี้</span>
+        </button>
+      </div>
+
+      <!-- ตั้งค่าการดึงงานอัตโนมัติลงช่องยังไม่ทำ -->
+      <div class="cr-settings-card">
+        <div class="cr-settings-grid">
+          <div class="form-group">
+            <label for="classroom-upcoming-days" class="form-label">ช่วงงานใกล้ครบกำหนดที่จะดึง</label>
+            <select id="classroom-upcoming-days" class="genshin-select cr-compact-select">
+              <option value="3">ภายใน 3 วันข้างหน้า</option>
+              <option value="7">ภายใน 7 วันข้างหน้า</option>
+              <option value="14" selected>ภายใน 14 วันข้างหน้า</option>
+              <option value="30">ภายใน 30 วันข้างหน้า</option>
+              <option value="0">งานที่มีกำหนดส่งทั้งหมด</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="classroom-auto-minutes" class="form-label">ความถี่ในการซิงค์อัตโนมัติ</label>
+            <select id="classroom-auto-minutes" class="genshin-select cr-compact-select">
+              <option value="0">ซิงค์เฉพาะตอนกดปุ่ม (ปิดอัตโนมัติ)</option>
+              <option value="5">อัตโนมัติทุก 5 นาที</option>
+              <option value="15" selected>อัตโนมัติทุก 15 นาที</option>
+              <option value="30">อัตโนมัติทุก 30 นาที</option>
+              <option value="60">อัตโนมัติทุก 1 ชั่วโมง</option>
+            </select>
+          </div>
+        </div>
+        <div class="cr-checkbox-row">
+          <label class="cr-checkbox-label">
+            <input type="checkbox" id="classroom-skip-turned-in" checked />
+            <span>ข้ามงานที่ส่งแล้วใน Google Classroom</span>
+          </label>
+          <label class="cr-checkbox-label">
+            <input type="checkbox" id="classroom-include-overdue" checked />
+            <span>รวมงานที่เพิ่งเลยกำหนด 3 วันล่าสุด (กรณีลืมส่ง)</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- แท็บสลับวิธีเชื่อมต่อ -->
+      <div class="classroom-mode-tabs" role="tablist">
+        <button type="button" class="cr-tab-btn active" data-cr-tab="oauth" role="tab">
+          <svg class="gi-icon gi-xs"><use href="#gi-coop"></use></svg>
+          <span>เชื่อมต่อหลายบัญชี (Google OAuth)</span>
+        </button>
+        <button type="button" class="cr-tab-btn" data-cr-tab="ics" role="tab">
+          <svg class="gi-icon gi-xs"><use href="#gi-chronicle"></use></svg>
+          <span>เชื่อมต่อด่วนผ่านลิงก์ปฏิทิน (.ics)</span>
+        </button>
+      </div>
+
+      <!-- แท็บ 1: Google OAuth 2.0 (หลายบัญชีพร้อมกัน) -->
+      <div id="cr-tab-oauth" class="cr-tab-panel">
+        <div class="cr-add-account-row">
+          <input
+            type="text"
+            id="classroom-account-label"
+            class="genshin-input"
+            placeholder="ชื่อกำกับบัญชี เช่น บัญชีมหาลัย / บัญชีส่วนตัว (ไม่บังคับ)"
+            maxlength="40"
+          />
+          <button type="button" id="btn-classroom-add-account" class="genshin-btn btn-genshin-cta">
+            <span class="gi-cta-ring-badge"><svg class="gi-icon"><use href="#gi-confirm-ring"></use></svg></span>
+            <span>เชื่อมต่อบัญชี Google เพิ่ม</span>
+          </button>
+        </div>
+
+        <div id="classroom-accounts-list" class="cr-accounts-list"></div>
+
+        <!-- ตั้งค่า Google Cloud OAuth Client (ทำครั้งเดียว) -->
+        <details id="classroom-oauth-setup" class="cr-setup-details">
+          <summary class="cr-setup-summary">
+            <span class="cr-setup-title-wrap">
+              <svg class="gi-icon gi-xs"><use href="#gi-akasha"></use></svg>
+              <span>ตั้งค่า Google Cloud OAuth Client (ทำครั้งเดียวเชื่อมต่อได้หลายบัญชี)</span>
+            </span>
+            <span id="classroom-oauth-config-badge" class="cr-status-pill">ยังไม่ตั้งค่า</span>
+          </summary>
+
+          <div class="cr-setup-body">
+            <ol class="cr-setup-steps">
+              <li>เปิด <strong>Google Cloud Console</strong> สร้างโปรเจกต์ แล้วเปิดใช้งาน <strong>Google Classroom API</strong></li>
+              <li>ไปที่ <strong>Google Auth Platform / OAuth consent screen</strong> เลือกแบบ <strong>External</strong> และเพิ่มอีเมล Google ทั้งหมดที่ต้องการเชื่อมลงใน <strong>Test users</strong></li>
+              <li>สร้าง <strong>OAuth Client ID</strong> ชนิด <strong>Web application</strong> และใส่ Authorized redirect URI ด้านล่างนี้:</li>
+            </ol>
+
+            <div class="url-box-group">
+              <label class="form-label">Authorized redirect URI (คัดลอกไปวางใน Google Cloud):</label>
+              <div class="url-copy-row">
+                <input type="text" id="classroom-redirect-uri" class="genshin-input url-readonly" readonly value="http://localhost:3077/api/classroom/oauth/callback" />
+                <button type="button" id="btn-copy-redirect-uri" class="genshin-btn btn-secondary">คัดลอก</button>
+              </div>
+            </div>
+
+            <div class="cr-form-grid">
+              <div class="form-group">
+                <label for="classroom-client-id" class="form-label">Google Client ID</label>
+                <input type="text" id="classroom-client-id" class="genshin-input" placeholder="xxxx.apps.googleusercontent.com" />
+              </div>
+              <div class="form-group">
+                <label for="classroom-client-secret" class="form-label">Google Client Secret</label>
+                <input type="password" id="classroom-client-secret" class="genshin-input" placeholder="วาง Client Secret (บันทึกแล้วจะซ่อนไว้)" />
+              </div>
+            </div>
+
+            <div class="cr-setup-actions">
+              <button type="button" id="btn-save-oauth-config" class="genshin-btn btn-primary">
+                <span class="css-diamond dark"></span>
+                <span>บันทึก Client ID / Secret</span>
+              </button>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <!-- แท็บ 2: เชื่อมต่อผ่านลิงก์ปฏิทิน .ics (ทางเลือกเสริมไม่ต้องตั้ง OAuth) -->
+      <div id="cr-tab-ics" class="cr-tab-panel hidden">
+        <p class="cr-ics-note">
+          เหมาะสำหรับกรณีที่อีเมลสถาบันจำกัดสิทธิ์ OAuth ของบุคคลภายนอก: เปิด <strong>Google Calendar</strong> ของบัญชี Classroom นั้น
+          เข้าไปที่การตั้งค่าปฏิทินของห้องเรียน คัดลอกลิงก์ <strong>Secret address in iCal format (.ics)</strong> มาวางที่นี่ได้เลย (เพิ่มได้หลายลิงก์)
+        </p>
+
+        <div class="cr-form-grid">
+          <div class="form-group">
+            <label for="ics-feed-label" class="form-label">ชื่อกำกับบัญชี / รายวิชา</label>
+            <input type="text" id="ics-feed-label" class="genshin-input" placeholder="เช่น บัญชีมหาลัย - COE67" maxlength="50" />
+          </div>
+          <div class="form-group">
+            <label for="ics-feed-url" class="form-label">ลิงก์ปฏิทิน iCal (.ics)</label>
+            <input type="url" id="ics-feed-url" class="genshin-input" placeholder="https://calendar.google.com/calendar/ical/.../basic.ics" />
+          </div>
+        </div>
+
+        <div class="cr-setup-actions">
+          <button type="button" id="btn-add-ics-feed" class="genshin-btn btn-genshin-cta">
+            <span class="gi-cta-ring-badge"><svg class="gi-icon"><use href="#gi-confirm-ring"></use></svg></span>
+            <span>เพิ่มลิงก์ปฏิทินและซิงค์ทันที</span>
+          </button>
+        </div>
+
+        <div id="classroom-ics-list" class="cr-accounts-list"></div>
+      </div>
+
+      <div class="cr-footer-bar">
+        <span id="classroom-dismissed-info" class="cr-dismissed-info">งานที่ลบหรือครบกำหนดหายไปแล้ว: 0 รายการ (ระบบจะไม่ดึงซ้ำ)</span>
+        <button type="button" id="btn-classroom-reset-dismissed" class="mini-copy-btn">ล้างประวัติที่เคยลบ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast แจ้งเตือนสไตล์ Genshin -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="/viewpoints-manifest.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

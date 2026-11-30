@@ -812,6 +812,11 @@
           <span id="sync-dot" class="sync-dot online" title="ซิงค์ข้อมูลเรียลไทม์"></span>
         </button>
 
+        <button id="btn-board-lock" class="genshin-btn btn-hud btn-compact hidden" title="ล็อกกระดานภารกิจ">
+          <span class="hud-icon-badge"><svg class="gi-icon"><use href="#gi-akasha"></use></svg></span>
+          <span class="btn-text">ล็อกหน้าจอ</span>
+        </button>
+
         <button id="btn-add-task" class="genshin-btn btn-genshin-cta btn-compact">
           <span class="gi-cta-ring-badge">
             <svg class="gi-icon"><use href="#gi-confirm-ring"></use></svg>
@@ -1091,7 +1096,9 @@
             <option value="COE67-376 หัวข้อพิเศษด้านวิศวกรรมคอมพิวเตอร์และปัญญาประดิษฐ์">COE67-376 หัวข้อพิเศษด้านวิศวกรรมคอมพิวเตอร์และปัญญาประดิษฐ์</option>
             <option value="COE67-391 เตรียมสหกิจศึกษา">COE67-391 เตรียมสหกิจศึกษา</option>
             <option value="GEN67-161 นวัตกรรมและผู้ประกอบการ">GEN67-161 นวัตกรรมและผู้ประกอบการ</option>
+            <option value="__custom__">ระบุรหัสวิชา / ชื่อวิชาเอง...</option>
           </select>
+          <input type="text" id="task-course-custom" class="genshin-input hidden" placeholder="เช่น COE67-243 การเรียนรู้ของเครื่อง 2" maxlength="160" />
         </div>
 
         <!-- หัวข้องาน -->
@@ -1463,6 +1470,40 @@
         <span id="classroom-dismissed-info" class="cr-dismissed-info">งานที่ลบหรือครบกำหนดหายไปแล้ว: 0 รายการ (ระบบจะไม่ดึงซ้ำ)</span>
         <button type="button" id="btn-classroom-reset-dismissed" class="mini-copy-btn">ล้างประวัติที่เคยลบ</button>
       </div>
+    </div>
+  </div>
+
+  <!-- ==================== Modal ปลดล็อกกระดานภารกิจ (เมื่อตั้งค่า BOARD_ACCESS_KEY) ==================== -->
+  <div id="auth-lock-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="auth-lock-title">
+    <div class="genshin-modal auth-lock-modal-box">
+      <div class="gi-panel-inner-border"></div>
+      <svg class="gi-panel-corner tl"><use href="#gi-corner-ornament"></use></svg>
+      <svg class="gi-panel-corner tr"><use href="#gi-corner-ornament"></use></svg>
+      <svg class="gi-panel-corner bl"><use href="#gi-corner-ornament"></use></svg>
+      <svg class="gi-panel-corner br"><use href="#gi-corner-ornament"></use></svg>
+
+      <div class="modal-header">
+        <div class="modal-eyebrow">AKASHA TERMINAL SECURITY GATE</div>
+        <h3 id="auth-lock-title" class="modal-heading">ยืนยันรหัสผ่านเข้าสู่กระดานภารกิจ</h3>
+        <svg class="gi-modal-crest"><use href="#gi-divider-crest"></use></svg>
+      </div>
+
+      <form id="auth-lock-form" class="genshin-form">
+        <div class="form-group">
+          <label for="auth-passcode-input" class="form-label">
+            <svg class="gi-icon gi-xs"><use href="#gi-akasha"></use></svg>
+            <span>รหัสผ่านกระดานภารกิจ (Access Key)</span>
+          </label>
+          <input type="password" id="auth-passcode-input" class="genshin-input" placeholder="กรอกรหัสผ่านเพื่อเข้าถึงข้อมูล..." autocomplete="current-password" required />
+        </div>
+        <p id="auth-lock-error" class="auth-lock-error hidden"></p>
+        <div class="form-actions">
+          <button type="submit" id="btn-auth-unlock" class="genshin-btn btn-genshin-cta">
+            <span class="gi-cta-ring-badge"><svg class="gi-icon"><use href="#gi-confirm-ring"></use></svg></span>
+            <span>ปลดล็อกกระดานภารกิจ</span>
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 

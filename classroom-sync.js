@@ -6,15 +6,51 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 // รายวิชาหลักในระบบเพื่อให้จับคู่รหัสวิชาจาก Google Classroom ได้ตรงกับตัวกรองและตารางเรียน
 const CANONICAL_COURSES = [
-  { code: 'COE67-243', full: 'COE67-243 การเรียนรู้ของเครื่อง 2' },
-  { code: 'COE67-302', full: 'COE67-302 สัญญาณและระบบเบื้องต้น' },
-  { code: 'COE67-303', full: 'COE67-303 กฎหมายและจริยธรรมด้านเทคโนโลยีสารสนเทศ' },
-  { code: 'COE67-332', full: 'COE67-332 การพัฒนาโปรแกรมสำหรับอุปกรณ์ไร้สาย' },
-  { code: 'COE67-333', full: 'COE67-333 การทดสอบซอฟต์แวร์' },
-  { code: 'COE67-342', full: 'COE67-342 การประมวลผลภาษาธรรมชาติ' },
-  { code: 'COE67-376', full: 'COE67-376 หัวข้อพิเศษด้านวิศวกรรมคอมพิวเตอร์และปัญญาประดิษฐ์' },
-  { code: 'COE67-391', full: 'COE67-391 เตรียมสหกิจศึกษา' },
-  { code: 'GEN67-161', full: 'GEN67-161 นวัตกรรมและผู้ประกอบการ' }
+  {
+    code: 'COE67-243',
+    full: 'COE67-243 การเรียนรู้ของเครื่อง 2',
+    keywords: ['การเรียนรู้ของเครื่อง 2', 'การเรียนรู้ของเครื่อง2', 'machine learning 2', 'machine learning ii']
+  },
+  {
+    code: 'COE67-302',
+    full: 'COE67-302 สัญญาณและระบบเบื้องต้น',
+    keywords: ['สัญญาณและระบบ', 'signals and systems', 'signal and system']
+  },
+  {
+    code: 'COE67-303',
+    full: 'COE67-303 กฎหมายและจริยธรรมด้านเทคโนโลยีสารสนเทศ',
+    keywords: ['กฎหมายและจริยธรรม', 'it law', 'ethics in information technology', 'law and ethics']
+  },
+  {
+    code: 'COE67-332',
+    full: 'COE67-332 การพัฒนาโปรแกรมสำหรับอุปกรณ์ไร้สาย',
+    keywords: ['การพัฒนาโปรแกรมสำหรับอุปกรณ์ไร้สาย', 'อุปกรณ์ไร้สาย', 'mobile application', 'wireless device', 'wireless programming']
+  },
+  {
+    code: 'COE67-333',
+    full: 'COE67-333 การทดสอบซอฟต์แวร์',
+    keywords: ['การทดสอบซอฟต์แวร์', 'software testing']
+  },
+  {
+    code: 'COE67-342',
+    full: 'COE67-342 การประมวลผลภาษาธรรมชาติ',
+    keywords: ['การประมวลผลภาษาธรรมชาติ', 'natural language processing', 'nlp']
+  },
+  {
+    code: 'COE67-376',
+    full: 'COE67-376 หัวข้อพิเศษด้านวิศวกรรมคอมพิวเตอร์และปัญญาประดิษฐ์',
+    keywords: ['หัวข้อพิเศษด้านวิศวกรรมคอมพิวเตอร์', 'หัวข้อพิเศษ', 'special topics in computer engineering', 'special topic']
+  },
+  {
+    code: 'COE67-391',
+    full: 'COE67-391 เตรียมสหกิจศึกษา',
+    keywords: ['เตรียมสหกิจศึกษา', 'เตรียมสหกิจ', 'pre-cooperative', 'cooperative education']
+  },
+  {
+    code: 'GEN67-161',
+    full: 'GEN67-161 นวัตกรรมและผู้ประกอบการ',
+    keywords: ['นวัตกรรมและผู้ประกอบการ', 'innovation and entrepreneurship']
+  }
 ];
 
 const DEFAULT_SETTINGS = {
@@ -24,19 +60,177 @@ const DEFAULT_SETTINGS = {
   autoSyncMinutes: 15 // 0 (ปิด), 5, 15, 30, 60
 };
 
-function resolveCourseName(rawName, rawSection) {
-  const combined = [rawName, rawSection].filter(Boolean).join(' ').trim();
-  if (!combined) return '';
-  const upper = combined.toUpperCase();
-  for (const entry of CANONICAL_COURSES) {
-    if (upper.includes(entry.code)) {
-      return entry.full;
-    }
+function sanitizeHttpsUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return '';
+  const trimmed = rawUrl.trim();
+  if (!/^https:\/\//i.test(trimmed)) return '';
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' ? parsed.toString() : '';
+  } catch (e) {
+    return '';
   }
-  return [rawName, rawSection]
+}
+
+function isBlockedHostnameOrIp(hostname) {
+  const host = String(hostname || '').trim().toLowerCase().replace(/^\[|\]$/g, '');
+  if (!host) return true;
+  if (
+    host === 'localhost' ||
+    host.endsWith('.localhost') ||
+    host.endsWith('.local') ||
+    host.endsWith('.internal') ||
+    host === '0.0.0.0'
+  ) {
+    return true;
+  }
+
+  // Reject IPv6 loopback, link-local, unique-local, and mapped IPv4
+  if (host.includes(':')) {
+    if (host === '::' || host === '::1') return true;
+    if (/^(fc|fd)[0-9a-f]{0,2}:/i.test(host)) return true;
+    if (/^fe80:/i.test(host)) return true;
+    if (host.startsWith('::ffff:')) {
+      return isBlockedHostnameOrIp(host.slice(7));
+    }
+    return false;
+  }
+
+  // Reject private/loopback/link-local IPv4
+  const ipv4Match = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (ipv4Match) {
+    const [, aStr, bStr, cStr, dStr] = ipv4Match;
+    const a = Number(aStr);
+    const b = Number(bStr);
+    const c = Number(cStr);
+    const d = Number(dStr);
+    if ([a, b, c, d].some((n) => n < 0 || n > 255)) return true;
+    if (a === 10 || a === 127 || a === 0) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true;
+  }
+
+  return false;
+}
+
+function validateSafeExternalHttpsUrl(rawUrl) {
+  const cleaned = String(rawUrl || '').trim();
+  let parsed;
+  try {
+    parsed = new URL(cleaned);
+  } catch (e) {
+    throw new Error('รูปแบบลิงก์ URL ไม่ถูกต้อง');
+  }
+  if (parsed.protocol !== 'https:') {
+    throw new Error('อนุญาตเฉพาะลิงก์ https:// เพื่อความปลอดภัยเท่านั้น');
+  }
+  if (parsed.username || parsed.password) {
+    throw new Error('ไม่อนุญาตให้มีชื่อผู้ใช้หรือรหัสผ่านฝังใน URL');
+  }
+  if (isBlockedHostnameOrIp(parsed.hostname)) {
+    throw new Error('ไม่อนุญาตให้เชื่อมต่อไปยังโฮสต์ภายในหรือ IP ส่วนตัว');
+  }
+  return parsed.toString();
+}
+
+function maskIcsUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return '';
+  try {
+    const parsed = new URL(rawUrl);
+    const segments = parsed.pathname.split('/').filter(Boolean);
+    const tail = segments.length > 0 ? segments[segments.length - 1] : '';
+    if (tail && tail.includes('.')) {
+      return `${parsed.origin}/•••/${tail}`;
+    }
+    return `${parsed.origin}/•••`;
+  } catch (e) {
+    return 'https://•••';
+  }
+}
+
+function getStorageEncryptionKey() {
+  const raw = (process.env.APP_ENCRYPTION_KEY || process.env.BOARD_ACCESS_KEY || '').trim();
+  if (!raw) return null;
+  return crypto.createHash('sha256').update(raw, 'utf8').digest();
+}
+
+function encryptSecret(plainText) {
+  const str = plainText ? String(plainText) : '';
+  if (!str) return '';
+  if (str.startsWith('enc:v1:')) return str;
+  const key = getStorageEncryptionKey();
+  if (!key) return str;
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const ciphertext = Buffer.concat([cipher.update(str, 'utf8'), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return `enc:v1:${iv.toString('base64url')}:${tag.toString('base64url')}:${ciphertext.toString('base64url')}`;
+}
+
+function decryptSecret(storedText) {
+  const str = storedText ? String(storedText) : '';
+  if (!str) return '';
+  if (!str.startsWith('enc:v1:')) return str;
+  const key = getStorageEncryptionKey();
+  if (!key) return '';
+  try {
+    const parts = str.split(':');
+    if (parts.length !== 5) return '';
+    const iv = Buffer.from(parts[2], 'base64url');
+    const tag = Buffer.from(parts[3], 'base64url');
+    const ct = Buffer.from(parts[4], 'base64url');
+    const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
+    decipher.setAuthTag(tag);
+    return Buffer.concat([decipher.update(ct), decipher.final()]).toString('utf8');
+  } catch (e) {
+    return '';
+  }
+}
+
+function resolveCourseName(rawName, rawSection, ...extraHints) {
+  const primary = [rawName, rawSection]
     .map((s) => (s ? String(s).trim() : ''))
     .filter(Boolean)
     .join(' • ');
+  const combinedHints = [rawName, rawSection, ...extraHints]
+    .map((s) => (s ? String(s).trim() : ''))
+    .filter(Boolean)
+    .join(' ');
+  if (!combinedHints) return '';
+
+  const normalizedUpper = combinedHints.toUpperCase().replace(/[\u2010-\u2015\s_]+/g, '-');
+  const compactUpper = combinedHints.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const lowerHints = combinedHints.toLowerCase().replace(/\s+/g, ' ');
+
+  for (const entry of CANONICAL_COURSES) {
+    const compactCode = entry.code.replace(/[^A-Z0-9]/g, '');
+    if (normalizedUpper.includes(entry.code) || compactUpper.includes(compactCode)) {
+      return entry.full;
+    }
+    if (Array.isArray(entry.keywords) && entry.keywords.some((kw) => lowerHints.includes(kw))) {
+      return entry.full;
+    }
+  }
+
+  // Fallback: extract any standard Thai university course code like CS101, COE67-123, GEN67 161, 240-301
+  const codeMatch = combinedHints.match(/\b([A-Z]{2,6}\s*\d{2,3})[-\s]?(\d{3})\b/i);
+  if (codeMatch) {
+    const prefix = codeMatch[1].replace(/\s+/g, '').toUpperCase();
+    const num = codeMatch[2];
+    const normalizedCode = `${prefix}-${num}`;
+    if (primary) {
+      const cleanedPrimary = primary
+        .replace(new RegExp(`\\b${prefix}[-\\s]?${num}\\b`, 'ig'), '')
+        .replace(/^[\s•\-:|]+/, '')
+        .trim();
+      return cleanedPrimary ? `${normalizedCode} ${cleanedPrimary}` : normalizedCode;
+    }
+    return normalizedCode;
+  }
+
+  return primary;
 }
 
 function toLocalIsoMinute(dateObj) {
@@ -133,27 +327,35 @@ function parseIcsEvents(icsText) {
   const lines = unfolded.split(/\r?\n/);
 
   const events = [];
+  let calendarName = '';
   let current = null;
 
   for (const line of lines) {
     if (line === 'BEGIN:VEVENT') {
-      current = {};
+      current = { calendarName };
       continue;
     }
     if (line === 'END:VEVENT') {
       if (current && (current.dtstart || current.dtend || current.due)) {
+        if (!current.calendarName && calendarName) current.calendarName = calendarName;
         events.push(current);
       }
       current = null;
       continue;
     }
-    if (!current) continue;
 
     const colonIdx = line.indexOf(':');
     if (colonIdx === -1) continue;
     const rawKey = line.slice(0, colonIdx);
     const value = line.slice(colonIdx + 1);
     const propName = rawKey.split(';')[0].trim().toUpperCase();
+
+    if (!current) {
+      if (propName === 'X-WR-CALNAME') {
+        calendarName = unescapeIcsText(value);
+      }
+      continue;
+    }
 
     if (propName === 'UID') current.uid = unescapeIcsText(value);
     else if (propName === 'SUMMARY') current.summary = unescapeIcsText(value);
@@ -168,17 +370,23 @@ function parseIcsEvents(icsText) {
 }
 
 function signOAuthState(payloadObj, secret) {
+  const cleanSecret = secret ? String(secret).trim() : '';
+  if (!cleanSecret) {
+    throw new Error('OAuth state signing secret is required');
+  }
   const encoded = Buffer.from(JSON.stringify(payloadObj), 'utf8').toString('base64url');
-  const sig = crypto.createHmac('sha256', String(secret || 'genshin-qb-state')).update(encoded).digest('base64url');
+  const sig = crypto.createHmac('sha256', cleanSecret).update(encoded).digest('base64url');
   return `${encoded}.${sig}`;
 }
 
 function verifyOAuthState(stateStr, secret) {
+  const cleanSecret = secret ? String(secret).trim() : '';
+  if (!cleanSecret) return null;
   if (!stateStr || typeof stateStr !== 'string' || !stateStr.includes('.')) return null;
   const parts = stateStr.split('.');
   if (parts.length !== 2) return null;
   const [encoded, sig] = parts;
-  const expected = crypto.createHmac('sha256', String(secret || 'genshin-qb-state')).update(encoded).digest('base64url');
+  const expected = crypto.createHmac('sha256', cleanSecret).update(encoded).digest('base64url');
   const sigBuf = Buffer.from(sig);
   const expBuf = Buffer.from(expected);
   if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
@@ -224,10 +432,11 @@ function createClassroomSync({
         await storage.setJson('classroom-config', fallback);
         return fallback;
       }
+      const storedSecret = parsed?.oauth?.clientSecret ? decryptSecret(parsed.oauth.clientSecret) : '';
       return {
         oauth: {
           clientId: parsed?.oauth?.clientId ? String(parsed.oauth.clientId) : envClientId,
-          clientSecret: parsed?.oauth?.clientSecret ? String(parsed.oauth.clientSecret) : envClientSecret
+          clientSecret: storedSecret || envClientSecret
         },
         settings: {
           upcomingDays: parsed?.settings?.upcomingDays !== undefined ? Number(parsed.settings.upcomingDays) : DEFAULT_SETTINGS.upcomingDays,
@@ -235,8 +444,19 @@ function createClassroomSync({
           skipTurnedIn: parsed?.settings?.skipTurnedIn !== undefined ? Boolean(parsed.settings.skipTurnedIn) : DEFAULT_SETTINGS.skipTurnedIn,
           autoSyncMinutes: parsed?.settings?.autoSyncMinutes !== undefined ? Number(parsed.settings.autoSyncMinutes) : DEFAULT_SETTINGS.autoSyncMinutes
         },
-        accounts: Array.isArray(parsed?.accounts) ? parsed.accounts : [],
-        icsFeeds: Array.isArray(parsed?.icsFeeds) ? parsed.icsFeeds : [],
+        accounts: Array.isArray(parsed?.accounts)
+          ? parsed.accounts.map((acc) => ({
+            ...acc,
+            accessToken: acc?.accessToken ? decryptSecret(acc.accessToken) : '',
+            refreshToken: acc?.refreshToken ? decryptSecret(acc.refreshToken) : ''
+          }))
+          : [],
+        icsFeeds: Array.isArray(parsed?.icsFeeds)
+          ? parsed.icsFeeds.map((feed) => ({
+            ...feed,
+            url: feed?.url ? decryptSecret(feed.url) : ''
+          }))
+          : [],
         dismissedExternalIds: Array.isArray(parsed?.dismissedExternalIds) ? parsed.dismissedExternalIds : [],
         lastGlobalSyncAt: parsed?.lastGlobalSyncAt || null
       };
@@ -247,7 +467,27 @@ function createClassroomSync({
   }
 
   async function saveConfig(cfg) {
-    await storage.setJson('classroom-config', cfg);
+    const encryptedCfg = {
+      ...cfg,
+      oauth: {
+        clientId: cfg?.oauth?.clientId || '',
+        clientSecret: cfg?.oauth?.clientSecret ? encryptSecret(cfg.oauth.clientSecret) : ''
+      },
+      accounts: Array.isArray(cfg?.accounts)
+        ? cfg.accounts.map((acc) => ({
+          ...acc,
+          accessToken: acc?.accessToken ? encryptSecret(acc.accessToken) : '',
+          refreshToken: acc?.refreshToken ? encryptSecret(acc.refreshToken) : ''
+        }))
+        : [],
+      icsFeeds: Array.isArray(cfg?.icsFeeds)
+        ? cfg.icsFeeds.map((feed) => ({
+          ...feed,
+          url: feed?.url ? encryptSecret(feed.url) : ''
+        }))
+        : []
+    };
+    await storage.setJson('classroom-config', encryptedCfg);
   }
 
   function getRedirectUri(baseUrl = '') {
@@ -271,7 +511,7 @@ function createClassroomSync({
         id: acc.id,
         email: acc.email,
         name: acc.name || acc.email,
-        picture: acc.picture || '',
+        picture: sanitizeHttpsUrl(acc.picture),
         label: acc.label || acc.name || acc.email,
         enabled: acc.enabled !== false,
         lastSyncAt: acc.lastSyncAt || null,
@@ -283,7 +523,7 @@ function createClassroomSync({
       icsFeeds: cfg.icsFeeds.map((feed) => ({
         id: feed.id,
         label: feed.label || 'ลิงก์ปฏิทิน Classroom',
-        url: feed.url || '',
+        url: maskIcsUrl(feed.url),
         enabled: feed.enabled !== false,
         lastSyncAt: feed.lastSyncAt || null,
         lastSyncStatus: feed.lastSyncStatus || 'idle',
@@ -580,14 +820,14 @@ function createClassroomSync({
         assignments.push({
           externalId: `gclassroom:${account.id}:${course.id}:${work.id}`,
           title: String(work.title || 'งานจาก Google Classroom').trim(),
-          course: resolveCourseName(course.name, course.section),
+          course: resolveCourseName(course.name, course.section, course.descriptionHeading),
           description: work.description ? String(work.description).trim().slice(0, 600) : '',
           dueDate: toLocalIsoMinute(dueDateObj),
           source: 'google_classroom',
           sourceAccountEmail: account.email,
           sourceAccountLabel: account.label || account.name || account.email,
-          sourceCourseName: course.name || '',
-          sourceUrl: work.alternateLink || ''
+          sourceCourseName: [course.name, course.section].filter(Boolean).join(' • '),
+          sourceUrl: sanitizeHttpsUrl(work.alternateLink)
         });
       }
     }
@@ -599,13 +839,35 @@ function createClassroomSync({
   }
 
   async function fetchAssignmentsForIcsFeed(feed, cfg) {
-    const res = await fetch(feed.url, {
-      headers: { 'User-Agent': 'GenshinQuestBoard/1.0' }
-    });
-    if (!res.ok) {
-      throw new Error(`โหลดลิงก์ปฏิทินไม่สำเร็จ (HTTP ${res.status})`);
+    const safeFeedUrl = validateSafeExternalHttpsUrl(feed.url);
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 10000);
+    let icsText = '';
+    try {
+      const res = await fetch(safeFeedUrl, {
+        headers: { 'User-Agent': 'GenshinQuestBoard/1.0' },
+        signal: controller.signal
+      });
+      if (!res.ok) {
+        throw new Error(`โหลดลิงก์ปฏิทินไม่สำเร็จ (HTTP ${res.status})`);
+      }
+      const contentLen = Number(res.headers.get('content-length') || 0);
+      if (contentLen > 2 * 1024 * 1024) {
+        throw new Error('ไฟล์ปฏิทินมีขนาดใหญ่เกินกำหนด (เกิน 2 MB)');
+      }
+      icsText = await res.text();
+      if (Buffer.byteLength(icsText, 'utf8') > 2 * 1024 * 1024) {
+        throw new Error('ไฟล์ปฏิทินมีขนาดใหญ่เกินกำหนด (เกิน 2 MB)');
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        throw new Error('หมดเวลาเชื่อมต่อขณะโหลดไฟล์ปฏิทิน .ics');
+      }
+      throw err;
+    } finally {
+      clearTimeout(timeoutId);
     }
-    const icsText = await res.text();
+
     if (!icsText.includes('BEGIN:VCALENDAR')) {
       throw new Error('ไฟล์ที่โหลดไม่ใช่รูปแบบปฏิทิน iCalendar (.ics) ที่ถูกต้อง');
     }
@@ -632,8 +894,14 @@ function createClassroomSync({
         cleanTitle = rawSummary.replace(/^Assignment:\s*/i, '').trim() || rawSummary;
       }
 
-      const resolvedCourse = resolveCourseName(extractedCourse || rawSummary, '') ||
-        resolveCourseName(feed.label, '');
+      const resolvedCourse = resolveCourseName(
+        extractedCourse,
+        '',
+        rawSummary,
+        ev.calendarName,
+        ev.description,
+        feed.label
+      );
 
       let sourceUrl = ev.url || '';
       if (!sourceUrl && ev.description) {
@@ -650,8 +918,8 @@ function createClassroomSync({
         source: 'classroom_ics',
         sourceAccountEmail: '',
         sourceAccountLabel: feed.label || 'Classroom (.ics)',
-        sourceCourseName: extractedCourse || feed.label || '',
-        sourceUrl
+        sourceCourseName: extractedCourse || ev.calendarName || feed.label || '',
+        sourceUrl: sanitizeHttpsUrl(sourceUrl)
       });
     }
 
@@ -737,10 +1005,25 @@ function createClassroomSync({
 
         const existing = existingByExtId.get(item.externalId);
         if (existing) {
-          // อัปเดตเฉพาะวันส่งหรือลิงก์หากงานยังอยู่ในช่อง "ยังไม่ทำ" เท่านั้น
-          if (existing.status === 'todo' && (existing.dueDate !== item.dueDate || (!existing.sourceUrl && item.sourceUrl))) {
+          // อัปเดตวันส่ง, รหัสวิชา (หากยังขาดหรืออยู่ในช่องยังไม่ทำ), หรือลิงก์ Classroom
+          let touched = false;
+          if (existing.status === 'todo' && existing.dueDate !== item.dueDate) {
             existing.dueDate = item.dueDate;
-            if (item.sourceUrl) existing.sourceUrl = item.sourceUrl;
+            touched = true;
+          }
+          if ((!existing.course || existing.status === 'todo') && item.course && existing.course !== item.course) {
+            existing.course = item.course;
+            touched = true;
+          }
+          if (!existing.sourceCourseName && item.sourceCourseName) {
+            existing.sourceCourseName = item.sourceCourseName;
+            touched = true;
+          }
+          if (!existing.sourceUrl && item.sourceUrl) {
+            existing.sourceUrl = item.sourceUrl;
+            touched = true;
+          }
+          if (touched) {
             existing.updatedAt = now;
             updatedCount += 1;
           }
@@ -821,10 +1104,7 @@ function createClassroomSync({
   }
 
   async function addIcsFeed({ label, url }, baseUrl = '') {
-    const cleanUrl = String(url || '').trim();
-    if (!/^https?:\/\//i.test(cleanUrl)) {
-      throw new Error('กรุณากรอกลิงก์ .ics ที่ขึ้นต้นด้วย https:// หรือ http://');
-    }
+    const cleanUrl = validateSafeExternalHttpsUrl(url);
     const cfg = await loadConfig();
     const feed = {
       id: `ics-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
@@ -935,5 +1215,10 @@ module.exports = {
   parseIcsEvents,
   toLocalIsoMinute,
   signOAuthState,
-  verifyOAuthState
+  verifyOAuthState,
+  validateSafeExternalHttpsUrl,
+  maskIcsUrl,
+  encryptSecret,
+  decryptSecret,
+  sanitizeHttpsUrl
 };

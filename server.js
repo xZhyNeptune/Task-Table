@@ -1,8 +1,8 @@
 const express = require('express');
-const cors = require('cors');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const crypto = require('crypto');
 const { spawn } = require('child_process');
 const { createStorage } = require('./storage');
 const { createClassroomSync } = require('./classroom-sync');
@@ -11,17 +11,18 @@ const app = express();
 const PORT = process.env.PORT || 3077;
 const IS_VERCEL = Boolean(process.env.VERCEL);
 const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000; // 3 วัน (72 ชั่วโมง)
+const SESSION_COOKIE_NAME = 'qb_session';
+const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const LOGIN_MAX_FAILS = 10;
+const loginFailures = new Map();
 let classroomSync = null;
 
-app.use(cors());
-app.use(express.json());
-app.use(express.static(path.join(__dirname, 'public')));
+app.disable('x-powered-by');
 
-const DATA_DIR = path.join(__dirname, 'data');
-if (!IS_VERCEL && !fs.existsSync(DATA_DIR)) {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
+function getAccessKey() {
+  return String(process.env.BOARD_ACCESS_KEY || '').trim();
 }
-const storage = createStorage(DATA_DIR);
 
 function getRequestBaseUrl(req) {
   if (process.env.PUBLIC_BASE_URL) {
@@ -31,6 +32,140 @@ function getRequestBaseUrl(req) {
   const host = String(req.headers['x-forwarded-host'] || req.headers.host || `localhost:${PORT}`).split(',')[0].trim();
   return `${proto}://${host}`;
 }
+
+function isRequestHttps(req) {
+  if (IS_VERCEL || req.secure) return true;
+  const xfProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+  return xfProto === 'https';
+}
+
+function isAllowedOrigin(origin, req) {
+  if (!origin) return true;
+  const cleanOrigin = String(origin).trim().replace(/\/+$/, '');
+  const currentBase = getRequestBaseUrl(req);
+  if (cleanOrigin === currentBase) return true;
+  if (cleanOrigin === `http://localhost:${PORT}` || cleanOrigin === `http://127.0.0.1:${PORT}`) return true;
+  if (process.env.PUBLIC_BASE_URL && cleanOrigin === String(process.env.PUBLIC_BASE_URL).trim().replace(/\/+$/, '')) {
+    return true;
+  }
+  if (/^https:\/\/[a-zA-Z0-9-]+\.trycloudflare\.com$/.test(cleanOrigin)) return true;
+  return false;
+}
+
+function parseCookies(req) {
+  const raw = req.headers.cookie || '';
+  const out = {};
+  raw.split(';').forEach((part) => {
+    const idx = part.indexOf('=');
+    if (idx === -1) return;
+    const k = part.slice(0, idx).trim();
+    const v = part.slice(idx + 1).trim();
+    if (k) out[k] = decodeURIComponent(v);
+  });
+  return out;
+}
+
+function signSessionCookie(secret) {
+  const payload = Buffer.from(JSON.stringify({
+    iat: Date.now(),
+    exp: Date.now() + SESSION_TTL_MS
+  }), 'utf8').toString('base64url');
+  const sig = crypto.createHmac('sha256', secret).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+function verifySessionCookie(token, secret) {
+  if (!token || !secret || !token.includes('.')) return false;
+  const [payload, sig] = token.split('.');
+  if (!payload || !sig) return false;
+  const expected = crypto.createHmac('sha256', secret).update(payload).digest('base64url');
+  const sigBuf = Buffer.from(sig);
+  const expBuf = Buffer.from(expected);
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+    return false;
+  }
+  try {
+    const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    return Boolean(parsed && parsed.exp && Number(parsed.exp) > Date.now());
+  } catch (e) {
+    return false;
+  }
+}
+
+function isBoardAuthenticated(req) {
+  const accessKey = getAccessKey();
+  if (!accessKey) return true;
+  const cookies = parseCookies(req);
+  return verifySessionCookie(cookies[SESSION_COOKIE_NAME], accessKey);
+}
+
+function getClientIp(req) {
+  const fwd = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  return fwd || req.ip || req.socket?.remoteAddress || 'unknown';
+}
+
+function setSessionCookieHeader(res, req, value, maxAgeSec) {
+  const parts = [
+    `${SESSION_COOKIE_NAME}=${encodeURIComponent(value)}`,
+    'HttpOnly',
+    'Path=/',
+    'SameSite=Lax',
+    `Max-Age=${maxAgeSec}`
+  ];
+  if (isRequestHttps(req)) {
+    parts.push('Secure');
+  }
+  res.setHeader('Set-Cookie', parts.join('; '));
+}
+
+// Security headers for all routes
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  if (isRequestHttps(req)) {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+  if (!req.path.startsWith('/api/classroom/oauth/')) {
+    res.setHeader(
+      'Content-Security-Policy',
+      "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https://api.qrserver.com https://*.googleusercontent.com; media-src 'self' https:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+    );
+  }
+  next();
+});
+
+// Strict origin / CORS check for API endpoints
+app.use('/api', (req, res, next) => {
+  const origin = req.headers.origin;
+  res.setHeader('Vary', 'Origin');
+  if (origin && isAllowedOrigin(origin, req)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  }
+  if (req.method === 'OPTIONS') {
+    if (origin && !isAllowedOrigin(origin, req)) {
+      return res.status(403).json({ error: 'ไม่อนุญาตให้เรียกใช้งาน API ข้ามโดเมน' });
+    }
+    return res.status(204).end();
+  }
+  if (origin && !isAllowedOrigin(origin, req) && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
+    return res.status(403).json({ error: 'ไม่อนุญาตให้แก้ไขข้อมูลข้ามโดเมน' });
+  }
+  next();
+});
+
+app.use(express.json({ limit: '256kb' }));
+app.use(express.static(path.join(__dirname, 'public')));
+
+const DATA_DIR = path.join(__dirname, 'data');
+if (!IS_VERCEL && !fs.existsSync(DATA_DIR)) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+}
+const storage = createStorage(DATA_DIR);
 
 // สร้างข้อมูลตัวอย่างเริ่มต้นหากยังไม่มีไฟล์ข้อมูล
 function getInitialSampleTasks() {
@@ -46,6 +181,7 @@ function getInitialSampleTasks() {
     {
       id: 'quest-sample-1',
       title: 'สรุปรายงานโปรเจกต์ประจำสัปดาห์',
+      course: 'COE67-376 หัวข้อพิเศษด้านวิศวกรรมคอมพิวเตอร์และปัญญาประดิษฐ์',
       description: 'รวบรวมข้อมูลความคืบหน้าของสมาชิกในทีม พร้อมจัดทำสไลด์นำเสนอ 10 หน้า',
       dueDate: toLocalISO(now + oneDay * 1),
       workType: 'group',
@@ -57,6 +193,7 @@ function getInitialSampleTasks() {
     {
       id: 'quest-sample-2',
       title: 'การบ้านวิชาอัลกอริทึมและโครงสร้างข้อมูล',
+      course: 'COE67-243 การเรียนรู้ของเครื่อง 2',
       description: 'ทำแบบฝึกหัดบทที่ 5 เรื่อง Graph Traversal และส่งไฟล์ PDF ในระบบ',
       dueDate: toLocalISO(now + oneDay * 3),
       workType: 'solo',
@@ -68,6 +205,7 @@ function getInitialSampleTasks() {
     {
       id: 'quest-sample-3',
       title: 'ออกแบบ UI หน้าเว็บและระบบฐานข้อมูล',
+      course: 'COE67-332 การพัฒนาโปรแกรมสำหรับอุปกรณ์ไร้สาย',
       description: 'จัดทำ Mockup ธีม Teyvat และเชื่อมต่อระบบซิงค์ข้อมูลระหว่างคอมกับมือถือ',
       dueDate: toLocalISO(now + oneDay * 2),
       workType: 'group',
@@ -79,6 +217,7 @@ function getInitialSampleTasks() {
     {
       id: 'quest-sample-4',
       title: 'อ่านบทความวิจัยและเขียนสรุป 1 หน้ากระดาษ',
+      course: 'COE67-342 การประมวลผลภาษาธรรมชาติ',
       description: 'สรุปใจความสำคัญและวิเคราะห์ผลลัพธ์จากเปเปอร์ที่อาจารย์มอบหมาย',
       dueDate: toLocalISO(now - oneDay * 0.5),
       workType: 'solo',
@@ -268,6 +407,70 @@ function startPublicTunnel() {
   });
 }
 
+// ==================== Optional Board Passcode Auth & Endpoints ====================
+app.get('/api/auth/status', (req, res) => {
+  const key = getAccessKey();
+  res.json({
+    protected: Boolean(key),
+    authenticated: !key || isBoardAuthenticated(req)
+  });
+});
+
+app.post('/api/auth/login', (req, res) => {
+  const accessKey = getAccessKey();
+  if (!accessKey) {
+    return res.json({ success: true, authenticated: true });
+  }
+
+  const ip = getClientIp(req);
+  const now = Date.now();
+  const entry = loginFailures.get(ip);
+  if (entry && now - entry.windowStart < LOGIN_WINDOW_MS && entry.count >= LOGIN_MAX_FAILS) {
+    return res.status(429).json({ error: 'ลองผิดเกินกำหนด กรุณารอสักครู่แล้วลองใหม่' });
+  }
+
+  const passcode = String(req.body?.passcode || '').trim();
+  const inputHash = crypto.createHash('sha256').update(passcode, 'utf8').digest();
+  const keyHash = crypto.createHash('sha256').update(accessKey, 'utf8').digest();
+
+  if (!crypto.timingSafeEqual(inputHash, keyHash)) {
+    const prev = entry && now - entry.windowStart < LOGIN_WINDOW_MS
+      ? entry
+      : { count: 0, windowStart: now };
+    prev.count += 1;
+    loginFailures.set(ip, prev);
+    return res.status(401).json({ error: 'รหัสผ่านไม่ถูกต้อง' });
+  }
+
+  loginFailures.delete(ip);
+  const cookieToken = signSessionCookie(accessKey);
+  setSessionCookieHeader(res, req, cookieToken, Math.floor(SESSION_TTL_MS / 1000));
+  res.json({ success: true, authenticated: true });
+});
+
+app.post('/api/auth/logout', (req, res) => {
+  setSessionCookieHeader(res, req, '', 0);
+  res.json({ success: true });
+});
+
+app.use('/api', (req, res, next) => {
+  if (
+    req.path === '/auth/status' ||
+    req.path === '/auth/login' ||
+    req.path === '/auth/logout' ||
+    req.path === '/classroom/oauth/callback'
+  ) {
+    return next();
+  }
+  if (!isBoardAuthenticated(req)) {
+    return res.status(401).json({
+      error: 'กรุณาใส่รหัสผ่านเพื่อเข้าใช้งานกระดานภารกิจ',
+      authRequired: true
+    });
+  }
+  next();
+});
+
 // API Endpoints
 app.get('/api/events', async (req, res) => {
   res.setHeader('Content-Type', 'text/event-stream');
@@ -334,6 +537,13 @@ app.post('/api/tasks', async (req, res) => {
       return res.status(400).json({ error: 'กรุณาระบุวันที่ส่ง' });
     }
 
+    const cleanTitle = String(title).trim();
+    const cleanCourse = course ? String(course).trim() : '';
+    const cleanDesc = description ? String(description).trim() : '';
+    if (cleanTitle.length > 200 || cleanCourse.length > 160 || cleanDesc.length > 2000) {
+      return res.status(400).json({ error: 'ความยาวข้อความเกินกำหนด' });
+    }
+
     const validStatuses = ['todo', 'in_progress', 'done'];
     const taskStatus = validStatuses.includes(status) ? status : 'todo';
     const validTypes = ['solo', 'group'];
@@ -342,9 +552,9 @@ app.post('/api/tasks', async (req, res) => {
     const now = Date.now();
     const newTask = {
       id: `quest-${now}-${Math.random().toString(36).slice(2, 7)}`,
-      title: String(title).trim(),
-      course: course ? String(course).trim() : '',
-      description: description ? String(description).trim() : '',
+      title: cleanTitle,
+      course: cleanCourse,
+      description: cleanDesc,
       dueDate: String(dueDate),
       workType: taskWorkType,
       status: taskStatus,
@@ -371,6 +581,16 @@ app.put('/api/tasks/:id', async (req, res) => {
   try {
     const { id } = req.params;
     const { title, description, dueDate, workType, status, course } = req.body;
+
+    if (title !== undefined && String(title).trim().length > 200) {
+      return res.status(400).json({ error: 'หัวข้องานยาวเกิน 200 ตัวอักษร' });
+    }
+    if (course !== undefined && String(course).trim().length > 160) {
+      return res.status(400).json({ error: 'ชื่อวิชายาวเกิน 160 ตัวอักษร' });
+    }
+    if (description !== undefined && String(description).trim().length > 2000) {
+      return res.status(400).json({ error: 'รายละเอียดยาวเกิน 2000 ตัวอักษร' });
+    }
 
     const { tasks } = await purgeExpiredCompletedTasks(await loadTasks());
     const idx = tasks.findIndex((t) => t.id === id);
@@ -444,7 +664,7 @@ app.delete('/api/tasks/:id', async (req, res) => {
 });
 
 // ==================== Google Classroom Multi-Account Sync Endpoints ====================
-function renderOAuthCallbackHtml({ success, email, label, addedCount, error }) {
+function renderOAuthCallbackHtml({ success, email, label, addedCount, error, nonce }) {
   const safeMsg = (str) => String(str || '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -456,7 +676,7 @@ function renderOAuthCallbackHtml({ success, email, label, addedCount, error }) {
     label: label || '',
     addedCount: Number(addedCount) || 0,
     error: error || ''
-  });
+  }).replace(/</g, '\\u003c').replace(/>/g, '\\u003e');
 
   const isPolicyError = String(error || '').toLowerCase().includes('admin_policy') ||
     String(error || '').toLowerCase().includes('access_denied') ||
@@ -504,18 +724,29 @@ function renderOAuthCallbackHtml({ success, email, label, addedCount, error }) {
         ? `<div class="hint"><strong>คำแนะนำเพิ่มเติม:</strong> หากอีเมลของสถาบันไม่อนุญาตให้เชื่อมต่อ OAuth ภายนอก คุณสามารถใช้แท็บ <strong>"เชื่อมต่อด่วนผ่านลิงก์ปฏิทิน (.ics)"</strong> ในหน้าตั้งค่า Classroom แทนได้ทันที</div>`
         : ''
     }
-    <button class="btn" onclick="window.close()">ปิดหน้าต่างนี้ / กลับไปกระดานภารกิจ</button>
+    <button type="button" id="oauth-close-btn" class="btn">ปิดหน้าต่างนี้ / กลับไปกระดานภารกิจ</button>
   </div>
-  <script>
+  <script nonce="${safeMsg(nonce)}">
     try {
+      var closeBtn = document.getElementById('oauth-close-btn');
+      if (closeBtn) closeBtn.addEventListener('click', function() { window.close(); });
       if (window.opener && !window.opener.closed) {
-        window.opener.postMessage(${payload}, '*');
+        window.opener.postMessage(${payload}, window.location.origin);
       }
     } catch (e) {}
     ${success ? 'setTimeout(function() { window.close(); }, 1300);' : ''}
   </script>
 </body>
 </html>`;
+}
+
+function sendOAuthCallbackPage(res, statusCode, opts) {
+  const nonce = crypto.randomBytes(16).toString('base64');
+  res.setHeader(
+    'Content-Security-Policy',
+    `default-src 'self'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; base-uri 'self'; frame-ancestors 'none'`
+  );
+  return res.status(statusCode).send(renderOAuthCallbackHtml({ ...opts, nonce }));
 }
 
 app.get('/api/classroom/status', async (req, res) => {
@@ -543,7 +774,7 @@ app.get('/api/classroom/oauth/start', async (req, res) => {
     const authUrl = await classroomSync.getOAuthStartUrl(label, getRequestBaseUrl(req));
     res.redirect(authUrl);
   } catch (err) {
-    res.status(400).send(renderOAuthCallbackHtml({ success: false, error: err.message }));
+    return sendOAuthCallbackPage(res, 400, { success: false, error: err.message });
   }
 });
 
@@ -556,17 +787,17 @@ app.get('/api/classroom/oauth/callback', async (req, res) => {
       error: req.query.error
     }, baseUrl);
     const syncResult = await classroomSync.syncSources({ accountId: account.id, baseUrl });
-    res.send(renderOAuthCallbackHtml({
+    return sendOAuthCallbackPage(res, 200, {
       success: true,
       email: account.email,
       label: account.label,
       addedCount: syncResult.addedCount
-    }));
+    });
   } catch (err) {
-    res.status(400).send(renderOAuthCallbackHtml({
+    return sendOAuthCallbackPage(res, 400, {
       success: false,
       error: err.message || 'เชื่อมต่อ Google Classroom ไม่สำเร็จ'
-    }));
+    });
   }
 });
 

@@ -71,6 +71,7 @@ const bgSlideshowState = {
   activeSlot: 'a',
   currentNation: null,
   currentImageUrl: null,
+  isLoading: false,
   timerId: null
 };
 
@@ -93,10 +94,66 @@ const taskForm = document.getElementById('task-form');
 const modalTitle = document.getElementById('modal-title');
 const taskIdInput = document.getElementById('task-id');
 const taskCourseInput = document.getElementById('task-course');
+const taskCourseCustomInput = document.getElementById('task-course-custom');
 const taskTitleInput = document.getElementById('task-title');
 const taskDescInput = document.getElementById('task-desc');
 const taskDueInput = document.getElementById('task-due');
 const taskStatusInput = document.getElementById('task-status');
+
+const CLIENT_CANONICAL_COURSES = [
+  { code: 'COE67-243', full: 'COE67-243 การเรียนรู้ของเครื่อง 2', keywords: ['การเรียนรู้ของเครื่อง 2', 'การเรียนรู้ของเครื่อง2', 'machine learning 2'] },
+  { code: 'COE67-302', full: 'COE67-302 สัญญาณและระบบเบื้องต้น', keywords: ['สัญญาณและระบบ', 'signals and systems'] },
+  { code: 'COE67-303', full: 'COE67-303 กฎหมายและจริยธรรมด้านเทคโนโลยีสารสนเทศ', keywords: ['กฎหมายและจริยธรรม', 'law and ethics'] },
+  { code: 'COE67-332', full: 'COE67-332 การพัฒนาโปรแกรมสำหรับอุปกรณ์ไร้สาย', keywords: ['อุปกรณ์ไร้สาย', 'wireless', 'mobile application'] },
+  { code: 'COE67-333', full: 'COE67-333 การทดสอบซอฟต์แวร์', keywords: ['การทดสอบซอฟต์แวร์', 'software testing'] },
+  { code: 'COE67-342', full: 'COE67-342 การประมวลผลภาษาธรรมชาติ', keywords: ['ประมวลผลภาษาธรรมชาติ', 'natural language', 'nlp'] },
+  { code: 'COE67-376', full: 'COE67-376 หัวข้อพิเศษด้านวิศวกรรมคอมพิวเตอร์และปัญญาประดิษฐ์', keywords: ['หัวข้อพิเศษ', 'special topic'] },
+  { code: 'COE67-391', full: 'COE67-391 เตรียมสหกิจศึกษา', keywords: ['เตรียมสหกิจ', 'cooperative education'] },
+  { code: 'GEN67-161', full: 'GEN67-161 นวัตกรรมและผู้ประกอบการ', keywords: ['นวัตกรรมและผู้ประกอบการ', 'innovation and entrepreneurship'] }
+];
+
+function inferCourseFromText(rawText) {
+  if (!rawText) return '';
+  const text = String(rawText).trim();
+  if (!text) return '';
+  const upperNorm = text.toUpperCase().replace(/[\u2010-\u2015\s_]+/g, '-');
+  const compactUpper = text.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const lower = text.toLowerCase().replace(/\s+/g, ' ');
+
+  for (const entry of CLIENT_CANONICAL_COURSES) {
+    const compactCode = entry.code.replace(/[^A-Z0-9]/g, '');
+    if (upperNorm.includes(entry.code) || compactUpper.includes(compactCode)) {
+      return entry.full;
+    }
+    if (entry.keywords.some((kw) => lower.includes(kw))) {
+      return entry.full;
+    }
+  }
+
+  const codeMatch = text.match(/\b([A-Z]{2,6}\s*\d{2,3})[-\s]?(\d{3})\b/i);
+  if (codeMatch) {
+    const prefix = codeMatch[1].replace(/\s+/g, '').toUpperCase();
+    return `${prefix}-${codeMatch[2]}`;
+  }
+  return '';
+}
+
+function splitCourseCodeAndName(courseStr) {
+  if (!courseStr) return { code: '', name: '' };
+  const trimmed = String(courseStr).trim();
+  const match = trimmed.match(/^([A-Z]{2,6}\d{2,3}[-\s]?\d{3})(?:\s*[•\-:|]?\s*(.*))?$/i);
+  if (match) {
+    const code = match[1].toUpperCase().replace(/\s+/g, '-');
+    const name = (match[2] || '').trim();
+    return { code, name };
+  }
+  const anywhere = trimmed.match(/\b([A-Z]{2,6}\d{2,3}[-\s]?\d{3})\b/i);
+  if (anywhere) {
+    const code = anywhere[1].toUpperCase().replace(/\s+/g, '-');
+    return { code, name: trimmed };
+  }
+  return { code: '', name: trimmed };
+}
 
 // ตารางเรียนประจำสัปดาห์ (0 = อาทิตย์, 1 = จันทร์, ..., 6 = เสาร์) จากตารางเรียนที่แนบมา
 const WEEKLY_CLASS_SCHEDULE = {
@@ -149,8 +206,13 @@ function saveTaskCourseLocal(taskId, title, course) {
 function getTaskCourse(task) {
   if (!task) return '';
   if (task.course) return task.course;
+  if (task.sourceCourseName) {
+    return inferCourseFromText(task.sourceCourseName) || task.sourceCourseName;
+  }
   const map = getLocalCourseMap();
-  return map[task.id] || map[`title:${task.title}`] || '';
+  const mapped = map[task.id] || map[`title:${task.title}`] || '';
+  if (mapped) return mapped;
+  return inferCourseFromText(`${task.title || ''} ${task.description || ''}`);
 }
 
 // Calendar DOM Elements & State
@@ -275,7 +337,7 @@ function pickRandomViewpointForNation(nation) {
 }
 
 function cycleNationBackgroundImage() {
-  if (!musicState.withBackground) return;
+  if (!musicState.withBackground || bgSlideshowState.isLoading) return;
   const track = TEYVAT_OST_TRACKS[musicState.currentTrackIndex] || TEYVAT_OST_TRACKS[0];
   if (!track) return;
 
@@ -285,9 +347,11 @@ function cycleNationBackgroundImage() {
 
   bgSlideshowState.currentNation = nation;
   bgSlideshowState.currentImageUrl = nextUrl;
+  bgSlideshowState.isLoading = true;
 
   const imgPreload = new Image();
   imgPreload.onload = () => {
+    bgSlideshowState.isLoading = false;
     const nextSlot = bgSlideshowState.activeSlot === 'a' ? 'b' : 'a';
     const prevSlot = bgSlideshowState.activeSlot;
     bgSlideshowState.activeSlot = nextSlot;
@@ -312,6 +376,9 @@ function cycleNationBackgroundImage() {
     if (ssPrev) {
       ssPrev.classList.remove('visible');
     }
+  };
+  imgPreload.onerror = () => {
+    bgSlideshowState.isLoading = false;
   };
   imgPreload.src = nextUrl;
 }
@@ -387,6 +454,7 @@ function getCurrentTrackBounds() {
 
 function updateMusicUI() {
   const track = TEYVAT_OST_TRACKS[musicState.currentTrackIndex] || TEYVAT_OST_TRACKS[0];
+  const prevIsPlaying = musicState.isPlaying;
   const isPlaying = !audioEl.paused;
   musicState.isPlaying = isPlaying;
 
@@ -446,7 +514,9 @@ function updateMusicUI() {
     btn.classList.toggle('active', idx === musicState.currentTrackIndex);
   });
 
-  syncNationBackgroundState(false);
+  if (isPlaying !== prevIsPlaying || (track && track.nation !== bgSlideshowState.currentNation) || !bgSlideshowState.currentImageUrl) {
+    syncNationBackgroundState(false);
+  }
 }
 
 async function toggleMusicPlayback() {
@@ -841,9 +911,15 @@ function createTaskCardElement(task) {
   }
 
   const courseText = getTaskCourse(task);
-  const courseBadgeHtml = courseText
-    ? `<div class="course-badge"><svg class="gi-icon gi-xs"><use href="#gi-akasha"></use></svg><span>${escapeHtml(courseText)}</span></div>`
-    : '';
+  let courseBadgeHtml = '';
+  if (courseText) {
+    const parsedCourse = splitCourseCodeAndName(courseText);
+    courseBadgeHtml = parsedCourse.code && parsedCourse.name !== courseText
+      ? `<div class="course-badge"><svg class="gi-icon gi-xs"><use href="#gi-akasha"></use></svg><span class="course-code-pill">${escapeHtml(parsedCourse.code)}</span><span>${escapeHtml(parsedCourse.name)}</span></div>`
+      : parsedCourse.code
+        ? `<div class="course-badge"><svg class="gi-icon gi-xs"><use href="#gi-akasha"></use></svg><span class="course-code-pill">${escapeHtml(parsedCourse.code)}</span>${parsedCourse.name && parsedCourse.name !== parsedCourse.code ? `<span>${escapeHtml(parsedCourse.name)}</span>` : ''}</div>`
+        : `<div class="course-badge"><svg class="gi-icon gi-xs"><use href="#gi-akasha"></use></svg><span>${escapeHtml(courseText)}</span></div>`;
+  }
 
   const isClassroomSource = task.source === 'google_classroom' || task.source === 'classroom_ics';
   const classroomBadgeHtml = isClassroomSource
@@ -936,14 +1012,43 @@ function createTaskCardElement(task) {
   return card;
 }
 
-// เรนเดอร์กระดานทั้ง 3 ช่อง
-function renderBoard() {
+const renderedTaskIds = new Set();
+let lastBoardSignature = '';
+let hasInitialBoardRendered = false;
+
+function computeBoardSignature(filteredTasks, filterType) {
+  return JSON.stringify({
+    f: filterType,
+    items: filteredTasks.map((t) => [
+      t.id,
+      t.status,
+      t.title,
+      getTaskCourse(t),
+      t.description || '',
+      t.dueDate || '',
+      t.workType || 'solo',
+      t.completedAt || null,
+      t.source || '',
+      t.sourceAccountLabel || '',
+      t.sourceUrl || ''
+    ])
+  });
+}
+
+// เรนเดอร์กระดานทั้ง 3 ช่อง (ข้าม DOM wipe หากข้อมูลแสดงผลไม่เปลี่ยน เพื่อไม่ให้หน้าเว็บกระพริบ)
+function renderBoard({ force = false, animateNew = false } = {}) {
   const validTasks = sortTasksByNearestDue(filterActiveTasks(state.tasks));
 
   const filtered = validTasks.filter((t) => {
     if (state.filterType === 'all') return true;
     return t.workType === state.filterType;
   });
+
+  const sig = computeBoardSignature(filtered, state.filterType);
+  if (!force && sig === lastBoardSignature) {
+    return;
+  }
+  lastBoardSignature = sig;
 
   const groups = {
     todo: [],
@@ -970,16 +1075,21 @@ function renderBoard() {
   if (ssProg) ssProg.textContent = groups.in_progress.length;
   if (ssDone) ssDone.textContent = groups.done.length;
 
-  renderColumnList(listTodo, groups.todo, 'ยังไม่มีภารกิจที่รอดำเนินการ');
-  renderColumnList(listProgress, groups.in_progress, 'ลากภารกิจมาวางที่นี่เมื่อเริ่มลงมือทำ');
-  renderColumnList(listDone, groups.done, 'ยังไม่มีภารกิจที่ทำเสร็จแล้ว (งานในช่องนี้จะหายไปใน 3 วัน)');
+  renderColumnList(listTodo, groups.todo, 'ยังไม่มีภารกิจที่รอดำเนินการ', animateNew);
+  renderColumnList(listProgress, groups.in_progress, 'ลากภารกิจมาวางที่นี่เมื่อเริ่มลงมือทำ', animateNew);
+  renderColumnList(listDone, groups.done, 'ยังไม่มีภารกิจที่ทำเสร็จแล้ว (งานในช่องนี้จะหายไปใน 3 วัน)', animateNew);
 
-  if (typeof renderOverviewCalendar === 'function') {
+  renderedTaskIds.clear();
+  filtered.forEach((t) => renderedTaskIds.add(t.id));
+  hasInitialBoardRendered = true;
+
+  const ovModal = document.getElementById('overview-calendar-modal');
+  if (ovModal && !ovModal.classList.contains('hidden') && typeof renderOverviewCalendar === 'function') {
     renderOverviewCalendar();
   }
 }
 
-function renderColumnList(container, tasks, emptyMessage) {
+function renderColumnList(container, tasks, emptyMessage, animateNew = false) {
   container.innerHTML = '';
   if (tasks.length === 0) {
     const empty = document.createElement('div');
@@ -996,8 +1106,55 @@ function renderColumnList(container, tasks, emptyMessage) {
 
   tasks.forEach((task, idx) => {
     const cardEl = createTaskCardElement(task);
-    cardEl.style.setProperty('--card-idx', String(Math.min(idx, 12)));
+    if (animateNew && !renderedTaskIds.has(task.id)) {
+      cardEl.classList.add('card-entering');
+      cardEl.style.setProperty('--card-idx', String(Math.min(idx, 12)));
+    }
     container.appendChild(cardEl);
+  });
+}
+
+// อัปเดตเวลาถอยหลังและความด่วนบนการ์ดที่มีอยู่แบบ In-place ไม่รีเฟรช DOM ทั้งกระดาน
+function refreshTaskTimeBadgesInPlace() {
+  const now = Date.now();
+  const hasExpiredDone = state.tasks.some(
+    (t) => t.status === 'done' && t.completedAt && now - Number(t.completedAt) >= THREE_DAYS_MS
+  );
+  if (hasExpiredDone) {
+    renderBoard({ force: true, animateNew: false });
+    return;
+  }
+
+  const taskMap = new Map(state.tasks.map((t) => [t.id, t]));
+  document.querySelectorAll('.task-card[data-id]').forEach((cardEl) => {
+    const task = taskMap.get(cardEl.dataset.id);
+    if (!task) return;
+
+    const urgencyEl = cardEl.querySelector('.urgency-badge');
+    if (urgencyEl) {
+      const dueInfo = formatDueInfo(task.dueDate, task.status);
+      const nextClass = `urgency-badge ${dueInfo.urgencyClass}`;
+      if (urgencyEl.className !== nextClass) {
+        urgencyEl.className = nextClass;
+      }
+      const spanEl = urgencyEl.querySelector('span');
+      if (spanEl && spanEl.textContent !== dueInfo.urgencyText) {
+        spanEl.textContent = dueInfo.urgencyText;
+      }
+    }
+
+    if (task.status === 'done') {
+      const exp = getThreeDayExpirationInfo(task.completedAt);
+      const strongEl = cardEl.querySelector('.expire-countdown-box strong');
+      const fillEl = cardEl.querySelector('.expire-bar-fill');
+      if (strongEl && strongEl.textContent !== exp.text) {
+        strongEl.textContent = exp.text;
+      }
+      const widthPct = `${exp.percentLeft.toFixed(1)}%`;
+      if (fillEl && fillEl.style.width !== widthPct) {
+        fillEl.style.width = widthPct;
+      }
+    }
   });
 }
 
@@ -1191,6 +1348,10 @@ function openAddTaskModal(defaultStatus = 'todo') {
   document.getElementById('btn-save-label').textContent = 'บันทึกภารกิจ';
   taskIdInput.value = '';
   if (taskCourseInput) taskCourseInput.value = '';
+  if (taskCourseCustomInput) {
+    taskCourseCustomInput.value = '';
+    taskCourseCustomInput.classList.add('hidden');
+  }
   taskTitleInput.value = '';
   taskDescInput.value = '';
   taskStatusInput.value = defaultStatus;
@@ -1212,7 +1373,31 @@ function openEditTaskModal(task) {
   modalTitle.textContent = 'แก้ไขรายละเอียดภารกิจ';
   document.getElementById('btn-save-label').textContent = 'อัปเดตภารกิจ';
   taskIdInput.value = task.id;
-  if (taskCourseInput) taskCourseInput.value = getTaskCourse(task);
+  const resolvedCourse = getTaskCourse(task);
+  if (taskCourseInput) {
+    const hasExactOption = Array.from(taskCourseInput.options).some(
+      (opt) => opt.value === resolvedCourse && opt.value !== '__custom__'
+    );
+    if (!resolvedCourse) {
+      taskCourseInput.value = '';
+      if (taskCourseCustomInput) {
+        taskCourseCustomInput.value = '';
+        taskCourseCustomInput.classList.add('hidden');
+      }
+    } else if (hasExactOption) {
+      taskCourseInput.value = resolvedCourse;
+      if (taskCourseCustomInput) {
+        taskCourseCustomInput.value = '';
+        taskCourseCustomInput.classList.add('hidden');
+      }
+    } else {
+      taskCourseInput.value = '__custom__';
+      if (taskCourseCustomInput) {
+        taskCourseCustomInput.value = resolvedCourse;
+        taskCourseCustomInput.classList.remove('hidden');
+      }
+    }
+  }
   taskTitleInput.value = task.title;
   taskDescInput.value = task.description || '';
   taskStatusInput.value = task.status || 'todo';
@@ -1244,7 +1429,10 @@ function closeTaskModal() {
 taskForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   const id = taskIdInput.value.trim();
-  const course = taskCourseInput ? taskCourseInput.value.trim() : '';
+  const selectedCourse = taskCourseInput ? taskCourseInput.value.trim() : '';
+  const course = selectedCourse === '__custom__'
+    ? (taskCourseCustomInput ? taskCourseCustomInput.value.trim() : '')
+    : selectedCourse;
   const title = taskTitleInput.value.trim();
   const description = taskDescInput.value.trim();
   const dueDate = taskDueInput.value;
@@ -1319,10 +1507,15 @@ async function fetchInitialData() {
       fetch('/api/info')
     ]);
 
+    if (tasksRes.status === 401 || infoRes.status === 401) {
+      if (typeof openAuthLockModal === 'function') openAuthLockModal();
+      return;
+    }
+
     if (tasksRes.ok) {
       const tasksData = await tasksRes.json();
       state.tasks = tasksData.tasks || [];
-      renderBoard();
+      renderBoard({ animateNew: !hasInitialBoardRendered });
     }
 
     if (infoRes.ok) {
@@ -1357,11 +1550,15 @@ function connectRealtimeStream() {
     setInterval(async () => {
       try {
         const res = await fetch('/api/tasks');
+        if (res.status === 401) {
+          if (typeof openAuthLockModal === 'function') openAuthLockModal();
+          return;
+        }
         if (res.ok) {
           const data = await res.json();
           if (Array.isArray(data.tasks)) {
             state.tasks = data.tasks;
-            renderBoard();
+            renderBoard({ animateNew: false });
           }
           if (syncDot) syncDot.style.background = '#65d89c';
         }
@@ -1379,7 +1576,7 @@ function connectRealtimeStream() {
       const data = JSON.parse(event.data);
       if (Array.isArray(data.tasks)) {
         state.tasks = data.tasks;
-        renderBoard();
+        renderBoard({ animateNew: hasInitialBoardRendered });
       }
       if (data.publicUrl && data.publicUrl !== state.publicUrl) {
         state.publicUrl = data.publicUrl;
@@ -1524,8 +1721,18 @@ function initEvents() {
     if (e.target === linkModal) linkModal.classList.add('hidden');
   });
 
+  if (taskCourseInput && taskCourseCustomInput) {
+    taskCourseInput.addEventListener('change', () => {
+      const isCustom = taskCourseInput.value === '__custom__';
+      taskCourseCustomInput.classList.toggle('hidden', !isCustom);
+      if (isCustom) {
+        taskCourseCustomInput.focus();
+      }
+    });
+  }
+
   setInterval(() => {
-    renderBoard();
+    refreshTaskTimeBadgesInPlace();
   }, 30 * 1000);
 }
 
@@ -1588,8 +1795,17 @@ function setClockHandAngles(hDeg, mDeg, sDeg) {
   if (secHand) secHand.setAttribute('transform', `rotate(${sDeg} 260 260)`);
 }
 
+const clockRenderCache = {
+  periodId: '',
+  periodText: '',
+  digitalText: '',
+  dateText: ''
+};
+
 function updateLiveGenshinClock() {
   if (clockState.isSpinning) return;
+  const overlay = document.getElementById('screensaver-overlay');
+  if (overlay && overlay.classList.contains('ss-hidden')) return;
 
   const now = new Date();
   const hours = now.getHours();
@@ -1607,40 +1823,50 @@ function updateLiveGenshinClock() {
 
   setClockHandAngles(hDeg, mDeg, sDeg);
 
-  // ไฮไลต์เหรียญตรา 4 ช่วงเวลาบนเรือนนาฬิกา (รุ่งอรุณ, เที่ยงวัน, พลบค่ำ, เที่ยงคืน)
-  const medDawn = document.getElementById('medallion-dawn');
-  const medNoon = document.getElementById('medallion-noon');
-  const medDusk = document.getElementById('medallion-dusk');
-  const medNight = document.getElementById('medallion-night');
-  const periodBadge = document.getElementById('ss-time-period-badge');
-
-  [medDawn, medNoon, medDusk, medNight].forEach((m) => m && m.classList.remove('active-period'));
+  let activeId = 'medallion-night';
+  let activeLabel = 'Today • กลางคืน';
   if (hours >= 5 && hours < 11) {
-    if (medDawn) medDawn.classList.add('active-period');
-    if (periodBadge) periodBadge.textContent = 'Today • รุ่งอรุณ';
+    activeId = 'medallion-dawn';
+    activeLabel = 'Today • รุ่งอรุณ';
   } else if (hours >= 11 && hours < 17) {
-    if (medNoon) medNoon.classList.add('active-period');
-    if (periodBadge) periodBadge.textContent = 'Today • กลางวัน';
+    activeId = 'medallion-noon';
+    activeLabel = 'Today • กลางวัน';
   } else if (hours >= 17 && hours < 20) {
-    if (medDusk) medDusk.classList.add('active-period');
-    if (periodBadge) periodBadge.textContent = 'Today • พลบค่ำ';
-  } else {
-    if (medNight) medNight.classList.add('active-period');
-    if (periodBadge) periodBadge.textContent = 'Today • กลางคืน';
+    activeId = 'medallion-dusk';
+    activeLabel = 'Today • พลบค่ำ';
   }
 
-  const digitalEl = document.getElementById('ss-digital-time');
-  const dateEl = document.getElementById('ss-thai-date');
-  if (digitalEl) {
-    const hh = String(hours).padStart(2, '0');
-    const mm = String(mins).padStart(2, '0');
-    digitalEl.textContent = `${hh} : ${mm}`;
+  if (clockRenderCache.periodId !== activeId) {
+    clockRenderCache.periodId = activeId;
+    ['medallion-dawn', 'medallion-noon', 'medallion-dusk', 'medallion-night'].forEach((id) => {
+      const m = document.getElementById(id);
+      if (m) m.classList.toggle('active-period', id === activeId);
+    });
   }
-  if (dateEl) {
-    const dayName = THAI_DAYS_FULL[now.getDay()];
-    const monthName = THAI_MONTHS_FULL[now.getMonth()];
-    const thaiYear = now.getFullYear() + 543;
-    dateEl.textContent = `${dayName}ที่ ${now.getDate()} ${monthName} ${now.getFullYear()} (พ.ศ. ${thaiYear})`;
+
+  const periodBadge = document.getElementById('ss-time-period-badge');
+  if (periodBadge && clockRenderCache.periodText !== activeLabel) {
+    clockRenderCache.periodText = activeLabel;
+    periodBadge.textContent = activeLabel;
+  }
+
+  const hh = String(hours).padStart(2, '0');
+  const mm = String(mins).padStart(2, '0');
+  const digitalText = `${hh} : ${mm}`;
+  const digitalEl = document.getElementById('ss-digital-time');
+  if (digitalEl && clockRenderCache.digitalText !== digitalText) {
+    clockRenderCache.digitalText = digitalText;
+    digitalEl.textContent = digitalText;
+  }
+
+  const dayName = THAI_DAYS_FULL[now.getDay()];
+  const monthName = THAI_MONTHS_FULL[now.getMonth()];
+  const thaiYear = now.getFullYear() + 543;
+  const dateText = `${dayName}ที่ ${now.getDate()} ${monthName} ${now.getFullYear()} (พ.ศ. ${thaiYear})`;
+  const dateEl = document.getElementById('ss-thai-date');
+  if (dateEl && clockRenderCache.dateText !== dateText) {
+    clockRenderCache.dateText = dateText;
+    dateEl.textContent = dateText;
   }
 }
 
@@ -2049,9 +2275,14 @@ function renderOverviewCalendar() {
       cell.classList.add('has-due-tasks');
     }
 
-    const firstTaskPreview = dayTasks.length > 0
-      ? `<div class="ov-task-preview-line">${escapeHtml(dayTasks[0].title)}</div>`
-      : '';
+    let firstTaskPreview = '';
+    if (dayTasks.length > 0) {
+      const firstParsedCourse = splitCourseCodeAndName(getTaskCourse(dayTasks[0]));
+      const codePrefixHtml = firstParsedCourse.code
+        ? `<span class="ov-course-tag">${escapeHtml(firstParsedCourse.code)}</span>`
+        : '';
+      firstTaskPreview = `<div class="ov-task-preview-line">${codePrefixHtml}${escapeHtml(dayTasks[0].title)}</div>`;
+    }
 
     const taskBadgeHtml = dayTasks.length > 0
       ? `<span class="ov-task-count-badge"><svg class="gi-icon gi-xxs"><use href="#gi-commission"></use></svg><span>ส่ง ${dayTasks.length} งาน</span></span>`
@@ -2683,8 +2914,9 @@ function initClassroomSync() {
     });
   }
 
-  // รับผลลัพธ์หลังล็อกอิน Google OAuth จากหน้าต่าง Popup
+  // รับผลลัพธ์หลังล็อกอิน Google OAuth จากหน้าต่าง Popup (ตรวจ Origin ให้ตรงกันเท่านั้น)
   window.addEventListener('message', (e) => {
+    if (e.origin !== window.location.origin) return;
     if (!e.data || e.data.type !== 'classroom_oauth_done') return;
     fetchClassroomStatus();
     fetchInitialData();
@@ -2696,8 +2928,118 @@ function initClassroomSync() {
       showToast(`เชื่อมต่อไม่สำเร็จ: ${e.data.error}`);
     }
   });
+}
 
+// ==================== ระบบล็อกรหัสผ่านกระดานภารกิจ (BOARD_ACCESS_KEY) ====================
+let appDataStarted = false;
+
+function startAuthenticatedAppData() {
+  if (appDataStarted) return;
+  appDataStarted = true;
   fetchClassroomStatus();
+  fetchInitialData().finally(() => {
+    connectRealtimeStream();
+  });
+}
+
+function openAuthLockModal(errorMsg = '') {
+  const modal = document.getElementById('auth-lock-modal');
+  const errEl = document.getElementById('auth-lock-error');
+  const inputEl = document.getElementById('auth-passcode-input');
+  if (errEl) {
+    errEl.textContent = errorMsg || '';
+    errEl.classList.toggle('hidden', !errorMsg);
+  }
+  if (modal) modal.classList.remove('hidden');
+  if (inputEl) setTimeout(() => inputEl.focus(), 60);
+}
+
+function closeAuthLockModal() {
+  const modal = document.getElementById('auth-lock-modal');
+  const errEl = document.getElementById('auth-lock-error');
+  if (errEl) {
+    errEl.textContent = '';
+    errEl.classList.add('hidden');
+  }
+  if (modal) modal.classList.add('hidden');
+}
+
+async function checkBoardAuth() {
+  const lockBtn = document.getElementById('btn-board-lock');
+  try {
+    const res = await fetch('/api/auth/status');
+    if (!res.ok) {
+      startAuthenticatedAppData();
+      return;
+    }
+    const authData = await res.json();
+    if (lockBtn) {
+      lockBtn.classList.toggle('hidden', !authData.protected);
+    }
+    if (authData.protected && !authData.authenticated) {
+      openAuthLockModal();
+      return;
+    }
+    startAuthenticatedAppData();
+  } catch (e) {
+    startAuthenticatedAppData();
+  }
+}
+
+function initAuthGate() {
+  const form = document.getElementById('auth-lock-form');
+  const input = document.getElementById('auth-passcode-input');
+  const errEl = document.getElementById('auth-lock-error');
+  const lockBtn = document.getElementById('btn-board-lock');
+
+  if (form) {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const passcode = input ? input.value.trim() : '';
+      if (!passcode) return;
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ passcode })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          if (errEl) {
+            errEl.textContent = data.error || 'รหัสผ่านไม่ถูกต้อง';
+            errEl.classList.remove('hidden');
+          }
+          return;
+        }
+        if (input) input.value = '';
+        closeAuthLockModal();
+        showToast('ปลดล็อกกระดานภารกิจเรียบร้อย');
+        if (!appDataStarted) {
+          startAuthenticatedAppData();
+        } else {
+          fetchClassroomStatus();
+          fetchInitialData();
+        }
+      } catch (err) {
+        if (errEl) {
+          errEl.textContent = 'ไม่สามารถติดต่อเซิร์ฟเวอร์เพื่อตรวจสอบรหัสผ่านได้';
+          errEl.classList.remove('hidden');
+        }
+      }
+    });
+  }
+
+  if (lockBtn) {
+    lockBtn.addEventListener('click', async () => {
+      try {
+        await fetch('/api/auth/logout', { method: 'POST' });
+      } catch (e) {
+        // ignore
+      }
+      openAuthLockModal();
+      showToast('ล็อกกระดานภารกิจแล้ว');
+    });
+  }
 }
 
 // เริ่มต้นแอป
@@ -2709,9 +3051,8 @@ document.addEventListener('DOMContentLoaded', () => {
   initMusicPlayer();
   initOverviewCalendar();
   initClassroomSync();
+  initAuthGate();
   setupDropZones();
   initEvents();
-  fetchInitialData().finally(() => {
-    connectRealtimeStream();
-  });
+  checkBoardAuth();
 });

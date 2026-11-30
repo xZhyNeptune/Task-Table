@@ -1,0 +1,9 @@
+node_modules/
+data/
+backups/
+public/media/teyvat-ost.mp3
+.env
+.env.local
+.vercel
+*.log
+start-quest-board.bat

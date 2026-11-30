@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>กระดานภารกิจแห่ง Teyvat | Genshin Impact Task Board</title>
+  <title>กระดานกำหนดการงาน</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Kanit:wght@300;400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -30,6 +30,26 @@
       <symbol id="gi-menu-diamond" viewBox="0 0 16 16">
         <polygon points="8,1.5 14.5,8 8,14.5 1.5,8" fill="none" stroke="currentColor" stroke-width="1.35" />
         <polygon points="8,5.2 10.8,8 8,10.8 5.2,8" fill="currentColor" />
+      </symbol>
+
+      <!-- Open Book / Handbook Logo matching user reference -->
+      <symbol id="gi-header-handbook" viewBox="0 0 48 48">
+        <!-- Bottom stacked page edge depth -->
+        <path d="M5,11.5 L5,36.5 C5,38.4 6.5,39.8 8.4,39.8 L19.8,39.8 C21.8,39.8 23,40.7 24,41.8 C25,40.7 26.2,39.8 28.2,39.8 L39.6,39.8 C41.5,39.8 43,38.4 43,36.5 L43,11.5" fill="#9a8d77" stroke="#1e2436" stroke-width="2" stroke-linejoin="round" />
+        <!-- Three left index tabs -->
+        <path d="M5.5,22 L2.8,22 C2.1,22 1.6,22.5 1.6,23.2 L1.6,26 C1.6,26.7 2.1,27.2 2.8,27.2 L5.5,27.2 Z" fill="#9c907b" stroke="#1e2436" stroke-width="1.6" stroke-linejoin="round" />
+        <path d="M5.5,16.5 L2.5,16.5 C1.8,16.5 1.3,17 1.3,17.7 L1.3,20.8 C1.3,21.5 1.8,22 2.5,22 L5.5,22 Z" fill="#b9ac94" stroke="#1e2436" stroke-width="1.6" stroke-linejoin="round" />
+        <path d="M5.5,11 L2.1,11 C1.4,11 0.9,11.5 0.9,12.2 L0.9,15.6 C0.9,16.3 1.4,16.8 2.1,16.8 L5.5,16.8 Z" fill="#f7f2e8" stroke="#1e2436" stroke-width="1.6" stroke-linejoin="round" />
+        <!-- Main open two-page body -->
+        <path d="M5.5,10 C5.5,8.2 7.2,7 9.4,7.2 C15.2,7.6 20.5,8.6 24,10.8 C27.5,8.6 32.8,7.6 38.6,7.2 C40.8,7 42.5,8.2 42.5,10 L42.5,34.8 C42.5,36.6 41,37.8 39.2,37.8 L28,37.8 C26.2,37.8 24.8,38.7 24,39.8 C23.2,38.7 21.8,37.8 20,37.8 L8.8,37.8 C7,37.8 5.5,36.6 5.5,34.8 Z" fill="#f7f2e8" stroke="#1e2436" stroke-width="2" stroke-linejoin="round" />
+        <!-- Center spine crease -->
+        <line x1="24" y1="10.8" x2="24" y2="39.4" stroke="#535c73" stroke-width="2" stroke-linecap="round" />
+        <!-- Upper-left page text lines -->
+        <line x1="9.5" y1="14.2" x2="15.8" y2="14.2" stroke="#6c7489" stroke-width="2.1" stroke-linecap="round" />
+        <line x1="18.2" y1="14.2" x2="19.6" y2="14.2" stroke="#6c7489" stroke-width="2.1" stroke-linecap="round" />
+        <line x1="9.5" y1="18.5" x2="14.2" y2="18.5" stroke="#6c7489" stroke-width="2.1" stroke-linecap="round" />
+        <!-- Upper-right hanging swallowtail bookmark -->
+        <polygon points="34.2,8.1 39.2,8.1 39.2,18.2 36.7,15.8 34.2,18.2" fill="#c8ae7d" stroke="#8a7248" stroke-width="0.9" stroke-linejoin="round" />
       </symbol>
 
       <!-- Genshin Settings Overlapping Gear-Astrolabe Crest -->
@@ -672,14 +692,13 @@
     <div class="header-bottom-filigree"><span class="leyline-shimmer"></span></div>
 
     <div class="header-inner">
-      <!-- ส่วนที่ 1: เฟืองดาราศาสตร์ซ้อนคู่ + ชื่อเมนูสไตล์ Settings / Controls ในภาพ -->
+      <!-- ส่วนที่ 1: โลโก้สมุดบันทึก + ชื่อเมนู -->
       <div class="header-left">
-        <div class="gi-settings-emblem" title="Adventurers' Guild Commission Menu">
-          <svg class="gi-gear-svg"><use href="#gi-header-gear"></use></svg>
+        <div class="gi-settings-emblem" title="กระดานกำหนดการงาน">
+          <svg class="gi-gear-svg gi-handbook-svg"><use href="#gi-header-handbook"></use></svg>
         </div>
         <div class="header-titles">
-          <div class="sub-eyebrow">ADVENTURERS' GUILD</div>
-          <h1 class="main-title">กระดานภารกิจ <span class="breadcrumb-slash">/</span> <span class="gold-highlight">Teyvat</span></h1>
+          <h1 class="main-title">กระดานกำหนดการงาน</h1>
         </div>
       </div>
 

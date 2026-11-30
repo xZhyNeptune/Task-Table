@@ -232,8 +232,9 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: nowrap;
-  gap: 10px;
+  flex-wrap: wrap;
+  column-gap: 10px;
+  row-gap: 8px;
 }
 
 .header-left {
@@ -243,27 +244,27 @@ body {
   flex-shrink: 0;
 }
 
-/* ไอคอนเฟืองดาราศาสตร์ซ้อนคู่โทนทองแชมเปญด้านเหมือนหน้า Settings ในภาพ */
+/* ไอคอนสมุดบันทึกสไตล์ Teyvat */
 .gi-settings-emblem {
-  width: 36px;
-  height: 36px;
-  color: #d3bc8e;
+  width: 38px;
+  height: 38px;
+  color: #f4efe6;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
   filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.35));
-  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), color 0.25s ease;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), filter 0.25s ease;
 }
 
 .header-left:hover .gi-settings-emblem {
-  transform: rotate(22deg) scale(1.06);
-  color: #f0dfc0;
+  transform: translateY(-1.5px) scale(1.06);
+  filter: drop-shadow(0 4px 10px rgba(227, 196, 133, 0.45));
 }
 
 .gi-gear-svg {
-  width: 35px;
-  height: 35px;
+  width: 36px;
+  height: 36px;
 }
 
 .sub-eyebrow {
@@ -277,10 +278,11 @@ body {
 }
 
 .main-title {
-  font-size: 1rem;
-  font-weight: 600;
-  color: #e6dac2;
+  font-size: 1.04rem;
+  font-weight: 700;
+  color: #f5ebd6;
   letter-spacing: 0.2px;
+  line-height: 1.2;
   white-space: nowrap;
 }
 
@@ -319,13 +321,15 @@ body {
 .header-action-group {
   display: flex;
   align-items: center;
-  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
   flex-shrink: 0;
 }
 
 .btn-compact {
-  padding: 4px 11px 4px 5px !important;
-  font-size: 0.74rem !important;
+  padding: 4px 10px 4px 5px !important;
+  font-size: 0.73rem !important;
   gap: 5px !important;
 }
 
@@ -2349,16 +2353,17 @@ body {
 .music-hud-cluster {
   display: flex;
   align-items: center;
-  gap: 12px;
-  flex: 1 1 auto;
+  gap: 10px;
+  flex: 0 1 auto;
   justify-content: center;
-  min-width: 0;
+  min-width: max-content;
 }
 
 .genshin-inline-player {
-  flex: 1 1 225px;
-  max-width: 285px;
-  min-width: 205px;
+  flex: 0 0 212px;
+  width: 212px;
+  max-width: 240px;
+  min-width: 195px;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -4154,11 +4159,14 @@ body.theme-light .cr-empty-box {
 }
 
 /* Responsive สำหรับหน้าจอขนาดกลาง แท็บเล็ต และมือถือ */
-@media (max-width: 1420px) {
+@media (max-width: 1620px) {
   .header-inner {
     flex-wrap: wrap;
     justify-content: center;
-    row-gap: 10px;
+    row-gap: 9px;
+  }
+  .genshin-bar-sep {
+    display: none;
   }
 }
 
@@ -4187,10 +4195,13 @@ body.theme-light .cr-empty-box {
     flex: 1 1 100%;
     flex-wrap: wrap;
     justify-content: center;
+    min-width: 0;
+    width: 100%;
     gap: 10px;
   }
   .genshin-inline-player {
     flex: 1 1 100%;
+    width: 100%;
     max-width: 100%;
   }
   .header-action-group {
